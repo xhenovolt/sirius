@@ -56,6 +56,7 @@ test("normalizeRow maps stdtype and validates day or boarding classifications", 
 test("normalizeRow accepts fee balance headers and normalizes exact decimals", () => {
   const row = normalizeRow({ "Outstanding Balance": "00125.5" });
   assert.equal(row.fee_balance, "125.50");
+  assert.equal(normalizeRow({ "Outstanding Balance": "-00125.5" }).fee_balance, "-125.50");
 });
 
 test("normalizeRow uses the confirmed mapping instead of guessing aliases", () => {
@@ -92,14 +93,15 @@ test("validateRow rejects values wider than the student column", () => {
   assert.deepEqual(errors, ["student account number is longer than 64 characters"]);
 });
 
-test("validateRow rejects invalid fee balances and accepts zero", () => {
+test("validateRow accepts signed fee credits and rejects invalid balances", () => {
   const base = { student_account_no: "A-1", first_name: "A", last_name: "B" };
-  for (const fee_balance of ["-1", "1.234", "1000000000000", "1,000"]) {
+  for (const fee_balance of ["1.234", "1000000000000", "1,000", "--1"]) {
     assert.deepEqual(validateRow({ ...base, fee_balance }), [
-      "fee balance must be a non-negative amount with up to two decimal places",
+      "fee balance must be an amount with up to two decimal places",
     ]);
   }
   assert.deepEqual(validateRow({ ...base, fee_balance: "0" }), []);
+  assert.deepEqual(validateRow({ ...base, fee_balance: "-1.25" }), []);
 });
 
 test("import review classifies new, changed, unchanged, duplicate and invalid rows", () => {

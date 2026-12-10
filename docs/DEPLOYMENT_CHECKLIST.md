@@ -76,6 +76,18 @@ must not be treated as production-ready evidence.
       templates include the optional balance component by default; confirm a
       school can remove it and print either choice. Test allowance, class/term
       threshold, expiry, and zero-balance precedence using Africa/Kampala dates.
+- [ ] Confirm signed fee credits are retained in the student ledger and fee
+      history while student profile, clearance, and printed-card outstanding
+      balance displays clamp below-zero amounts to zero.
+- [ ] In Temporary permissions, filter positive-balance students by class,
+      stream, and DAY/BOARDING; verify individual date-bound grants and bulk
+      grants use the chosen deadline, replace active grants, and appear in the
+      audit trail. Confirm bulk grants reject unfiltered and over-5,000 sets.
+- [ ] On card production, select and deselect individual students; verify
+      browser printing omits deselected cards. Export the selected cards to
+      Word and confirm each page contains the rendered card and its QR.
+      Word export embeds each card as a rendered image, rather than editable
+      Word text/shapes.
 - [ ] Print at the configured card dimensions and use the browser's
       **Save as PDF** option. Confirm no clipped fields and that the printed
       balance matches the saved template's component selection.

@@ -9,6 +9,7 @@ import {
   defaultCardTemplate,
 } from "@/lib/cardTemplateSchema";
 import CardRenderer from "./CardRenderer";
+import { exportCardsToWord } from "./exportCardsToWord";
 
 const TITLE_SOURCE_OPTIONS = [
   ["custom", "Custom title"],
@@ -64,6 +65,8 @@ export default function QrCards({
   const [template, setTemplate] = useState(initialTemplate?.template || defaultCardTemplate);
   const [selectedField, setSelectedField] = useState("title");
   const [busy, setBusy] = useState(false);
+  const [exportingWord, setExportingWord] = useState(false);
+  const [selectedCardIds, setSelectedCardIds] = useState(null);
   const [message, setMessage] = useState("");
   const pointerActionRef = useRef(null);
 
@@ -254,6 +257,32 @@ export default function QrCards({
     link.click();
   }
 
+  function toggleCardSelection(studentUid, selected) {
+    setSelectedCardIds((current) => {
+      const next = new Set(current || reportStudents.map((student) => student.student_uid));
+      if (selected) next.add(studentUid);
+      else next.delete(studentUid);
+      return next;
+    });
+  }
+
+  async function downloadWordCards() {
+    const elements = Array.from(document.querySelectorAll('.qr-card-issued[data-print-selected="true"]'));
+    if (!elements.length) return;
+    setExportingWord(true);
+    setMessage("");
+    try {
+      const safeName = templateName.trim().replace(/[^a-z0-9-_]+/gi, "-").replace(/^-+|-+$/g, "") || "student-cards";
+      await exportCardsToWord(elements, `${safeName}.docx`, template.widthMm, template.heightMm);
+      setMessage(`${elements.length} card${elements.length === 1 ? "" : "s"} exported to Word.`);
+    } catch (error) {
+      console.error("Card Word export failed", error?.name || "UnknownError");
+      setMessage("Word export failed. Check that card photos and logos are available, then try again.");
+    } finally {
+      setExportingWord(false);
+    }
+  }
+
   function renderCard(student, designer = false, cardSchool = school) {
     return (
       <CardRenderer
@@ -269,6 +298,9 @@ export default function QrCards({
         onPointerMove={movePointerAction}
         onPointerEnd={finishPointerAction}
         onElementKeyDown={handleElementKeyDown}
+        selectable={productionOnly}
+        selected={selectedCards.some((item) => item.student_uid === student.student_uid)}
+        onToggleSelection={toggleCardSelection}
       />
     );
   }
@@ -311,6 +343,13 @@ export default function QrCards({
   const reportStudents = template.cardType === "general"
     ? students
     : students.filter((student) => student.clearance_report_type === template.cardType);
+  const reportStudentIds = reportStudents.map((student) => student.student_uid).join(",");
+  useEffect(() => {
+    setSelectedCardIds(new Set(reportStudents.map((student) => student.student_uid)));
+  }, [reportStudentIds]);
+  const selectedCards = reportStudents.filter((student) => (
+    selectedCardIds === null || selectedCardIds.has(student.student_uid)
+  ));
   const inputClass = "card-designer-property-input";
   const selectedIsText = !NON_TEXT_FIELDS.has(selectedElement.field);
 
@@ -585,7 +624,29 @@ export default function QrCards({
         reportStudents.length === 0
           ? <div className="empty-state"><strong>No students match this clearance report.</strong><p>Temporary reports include students currently allowed by an allowance or threshold. Permanent reports include students marked CLEARED.</p></div>
           : <>
-            <div className="card-actions"><span>{reportStudents.length} {template.cardType === "general" ? "cards" : `${template.cardType} clearance cards`} ready</span><button className="button button-primary" type="button" onClick={() => window.print()}>Print / Save PDF <span>↗</span></button></div>
+            <div className="card-production-toolbar">
+              <div className="card-actions">
+                <span>{selectedCards.length} of {reportStudents.length} {template.cardType === "general" ? "cards" : `${template.cardType} clearance cards`} selected</span>
+                <div className="card-production-actions">
+                  <button className="button button-light" type="button"
+                    onClick={() => setSelectedCardIds(new Set(reportStudents.map((student) => student.student_uid)))}>
+                    Select all
+                  </button>
+                  <button className="button button-light" type="button" onClick={() => setSelectedCardIds(new Set())}>
+                    Clear selection
+                  </button>
+                  <button className="button button-light" type="button" onClick={downloadWordCards}
+                    disabled={exportingWord || selectedCards.length === 0}>
+                    {exportingWord ? "Preparing Word..." : "Save to Word"}
+                  </button>
+                  <button className="button button-primary" type="button" onClick={() => window.print()}
+                    disabled={selectedCards.length === 0}>
+                    Print / Save PDF <span>↗</span>
+                  </button>
+                </div>
+              </div>
+              {message && <p className="settings-message" role="status">{message}</p>}
+            </div>
             <div
               className="qr-grid"
               style={{ "--card-width": `${template.widthMm}mm`, "--card-height": `${template.heightMm}mm` }}

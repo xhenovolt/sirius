@@ -24,8 +24,16 @@ test("manual student data is trimmed and fee balance is normalized to two decima
   assert.equal(student.fee_balance, "120.50");
 });
 
-test("fee balance validation rejects negative and over-precision values", () => {
-  for (const feeBalance of ["-1.00", "1.234", "1e2"]) {
+test("fee balance accepts signed credit values and rejects over-precision or non-decimal input", () => {
+  const credit = validateStudentInput({
+    student_account_no: "A-001",
+    first_name: "Amina",
+    last_name: "Njoroge",
+    fee_balance: "-125.5",
+  });
+  assert.equal(credit.fee_balance, "-125.50");
+
+  for (const feeBalance of ["1.234", "1e2", "--1"]) {
     assert.throws(
       () => validateStudentInput({
         student_account_no: "A-001",

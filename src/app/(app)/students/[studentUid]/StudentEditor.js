@@ -11,7 +11,7 @@ const fields = [
   ["stream", "Stream"],
   ["parent_name", "Parent or guardian"],
   ["parent_phone", "Parent phone"],
-  ["fee_balance", "Fee balance"],
+  ["fee_balance", "Recorded fee balance (negative = credit)"],
 ];
 
 export default function StudentEditor({ student }) {

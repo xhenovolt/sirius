@@ -1243,3 +1243,37 @@ Phase 2: shared renderer + zod schema + Jipra Classic preset + live preview
 - Validation: all 89 automated tests pass, `npm.cmd run build` passes, and
   `git diff --check` passes. Authenticated browser verification of layout,
   template switching, and print/PDF remains a deployment acceptance check.
+
+## 2026-11-13 — Balance credits, temporary permissions, and card export
+
+### Done
+
+- Signed fee amounts are retained in the student ledger and fee history.
+  Outstanding-balance views and clearance calculations clamp credits below
+  zero to `0.00`; student creation now permits entering a credit.
+- Added a tenant-scoped, paginated list of active students with positive
+  balances, searchable and filterable by class, stream, and DAY/BOARDING.
+- Added bulk temporary permissions requiring at least one cohort filter.
+  Grants lock matching students, replace active grants, cap a single operation
+  at 5,000 students, and write an audit event within the same tenant
+  transaction. Individual profile grants remain available with a required
+  end date and reason.
+- Added per-student card selection, select-all/clear controls, print filtering,
+  and Word export. Each selected card is rendered with its issued QR and
+  embedded as an image on its own card-sized Word page; Word text and layout
+  are not individually editable.
+- Updated the deployment checklist with acceptance checks for these flows.
+
+### Verification
+
+- `npm.cmd test`: 99 passed, 0 failed. Bulk-service tests use a mocked tenant
+  transaction; a live TiDB transaction was not exercised.
+- `npm.cmd run build`: passed using Next.js 16.3.4.
+- DOCX image-packaging smoke test passed; browser capture and authenticated
+  print/PDF testing remain deployment acceptance checks.
+- `git diff --check`: passed.
+- `npm.cmd audit --json` reports 12 advisories in the existing dependency
+  baseline (6 moderate, 5 high, 1 critical). The critical Next.js advisory
+  affects the existing pinned 16.3.4 version; neither newly-added export
+  dependency appears in the audit findings. No broad dependency upgrades were
+  applied as part of this feature.

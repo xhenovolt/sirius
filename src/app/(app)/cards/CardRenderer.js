@@ -1,6 +1,7 @@
 "use client";
 
 import { cardFields } from "@/lib/cardTemplateSchema";
+import { formatMoney, outstandingBalance } from "@/lib/money";
 
 function fieldLabel(key) {
   if (key === "title") return "Title";
@@ -24,11 +25,7 @@ function formatStampDate(value) {
 }
 
 function formatFeeBalance(value) {
-  if (value === null || value === undefined || value === "") return "—";
-  const amount = Number(value);
-  return Number.isFinite(amount)
-    ? amount.toLocaleString("en-UG", { maximumFractionDigits: 2 })
-    : String(value);
+  return formatMoney(outstandingBalance(value));
 }
 
 function getFieldValue(field, student, school) {
@@ -62,6 +59,9 @@ export default function CardRenderer({
   onElementKeyDown,
   cardRef,
   className = "",
+  selectable = false,
+  selected = false,
+  onToggleSelection,
 }) {
   function getLabel(field, element) {
     if (field === "school_term" && element.label.text === "TERM | "
@@ -170,6 +170,7 @@ export default function CardRenderer({
     <article
       ref={cardRef}
       className={`qr-card ${designer ? "qr-card-editor" : "qr-card-issued"} ${className}`.trim()}
+      data-print-selected={selectable ? String(selected) : undefined}
       style={{
         "--card-accent": template.accentColor,
         "--card-background": template.backgroundColor,
@@ -178,6 +179,17 @@ export default function CardRenderer({
         "--card-ratio": `${template.widthMm} / ${template.heightMm}`,
       }}
     >
+      {selectable && (
+        <label className="card-select-toggle" onClick={(event) => event.stopPropagation()}>
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={(event) => onToggleSelection(student.student_uid, event.target.checked)}
+            aria-label={`Select card for ${student.full_name}`}
+          />
+          <span>{selected ? "Selected" : "Not selected"}</span>
+        </label>
+      )}
       {template.elements.filter((element) => element.visible).map((element) => {
         const color = element.color === "accent"
           ? template.accentColor

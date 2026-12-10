@@ -352,7 +352,7 @@ a.shell-link { text-decoration: none; }
 }
 
 @media print {
-  .card-designer-controls, .card-actions, .qr-card-footer { display: none !important; }
+  .card-designer-controls, .card-actions, .card-production-toolbar, .qr-card-footer, .card-select-toggle { display: none !important; }
   .card-production-tabs, .card-production-template { display: none !important; }
   .card-preview-controls, .card-preview-heading, .card-preview-warnings { display: none !important; }
   .qr-grid { grid-template-columns: repeat(2, var(--card-width)); justify-content: center; gap: 5mm; }
@@ -362,4 +362,22 @@ a.shell-link { text-decoration: none; }
   .qr-card.qr-card-issued.card-preview-card { width: var(--card-width); height: var(--card-height); max-width: none; aspect-ratio: auto; margin: 0 auto; box-shadow: none; }
   .card-element-draggable:hover, .card-element-selected { outline: none; }
   .designer-resize-handle { display: none !important; }
+  .qr-card-issued[data-print-selected="false"] { display: none !important; }
+}
+
+.card-production-toolbar { margin-bottom: 18px; }
+.card-production-toolbar .card-actions { margin-bottom: 0; gap: 14px; }
+.card-production-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.card-production-actions .button { min-height: 36px; padding: 0 12px; font-size: 10px; }
+.card-production-toolbar .settings-message { margin-top: 8px; }
+.card-select-toggle { position: absolute; z-index: 20; top: 2mm; right: 2mm; display: flex; align-items: center; gap: 4px; padding: 4px 6px; border: 1px solid rgba(47, 109, 88, .3); border-radius: 4px; background: rgba(255,255,255,.94); color: #172522; font: 600 8px/1.2 Arial, sans-serif; cursor: pointer; }
+.card-select-toggle input { margin: 0; accent-color: #2f6d58; }
+@media (max-width: 720px) {
+  .card-production-toolbar .card-actions { align-items: flex-start; flex-direction: column; }
+  .card-production-actions { width: 100%; }
+  .card-production-actions .button { flex: 1; }
+}
+@media print {
+  .card-select-toggle { display: none !important; }
+  .qr-card-issued[data-print-selected="false"] { display: none !important; }
 }

@@ -11,7 +11,7 @@ const fields = [
   ["stream", "Stream"],
   ["parent_name", "Parent or guardian"],
   ["parent_phone", "Parent phone"],
-  ["fee_balance", "Fee balance", false, "number"],
+  ["fee_balance", "Recorded fee balance (negative = credit)", false, "number"],
 ];
 
 export default function StudentCreateForm({ open = false }) {
@@ -49,7 +49,7 @@ export default function StudentCreateForm({ open = false }) {
       <summary>Add one student</summary>
       <form className="student-edit-form" onSubmit={submit}>
         {fields.map(([name, label, required, type]) => (
-          <label key={name}>{label}<input name={name} type={type || "text"} required={required} min={type === "number" ? "0" : undefined} step={type === "number" ? "0.01" : undefined} defaultValue={name === "fee_balance" ? "0.00" : ""} /></label>
+          <label key={name}>{label}<input name={name} type={type || "text"} required={required} min={type === "number" && name !== "fee_balance" ? "0" : undefined} step={type === "number" ? "0.01" : undefined} defaultValue={name === "fee_balance" ? "0.00" : ""} /></label>
         ))}
         <div className="student-edit-actions">
           {error && <p className="error-message" role="alert">{error}</p>}

@@ -50,3 +50,18 @@ test("zero balance clears only after allowance and threshold rules are considere
   }).basis, "threshold");
   assert.equal(computeClearance({ balance: "0.01", currentDate: "2026-03-10" }).verdict, "NOT CLEARED");
 });
+
+test("negative fee credits are stored as ledger values but treated as zero outstanding for clearance", () => {
+  assert.deepEqual(
+    computeClearance({ balance: "-125.50", currentDate: "2026-03-10" }),
+    { verdict: "CLEARED", reason: "No outstanding fee balance.", basis: "zero-balance" },
+  );
+  assert.equal(
+    computeClearance({
+      balance: "-125.50",
+      currentDate: "2026-03-10",
+      rules: [{ threshold: "0.00" }],
+    }).basis,
+    "threshold",
+  );
+});

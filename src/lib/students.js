@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { assertTenantId, queryTenant, queryTenantOne, withTenantTransaction } from "./dbTenant.js";
 import { listSchoolUsers } from "./schoolUsers.js";
 import { checkCapacity } from "./entitlements.js";
+import { normalizeMoney } from "./money.js";
 
 export async function searchStudents(schoolId, search = "") {
   const value = String(search).trim();
@@ -96,11 +97,6 @@ const studentFields = {
   parent_phone: 32,
 };
 
-function normalizeMoney(value) {
-  const [whole, fraction = ""] = String(value).split(".");
-  return `${whole.replace(/^0+(?=\d)/, "")}.${fraction.padEnd(2, "0")}`;
-}
-
 export function validateStudentInput(input, { partial = false } = {}) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new StudentInputError("Student details must be an object.");
@@ -123,8 +119,8 @@ export function validateStudentInput(input, { partial = false } = {}) {
   }
   if (!partial || Object.hasOwn(input, "fee_balance")) {
     const value = input.fee_balance == null ? "0" : String(input.fee_balance).trim();
-    if (!/^\d{1,12}(?:\.\d{1,2})?$/.test(value)) {
-      throw new StudentInputError("Fee balance must be a non-negative amount with up to two decimal places.");
+    if (!/^-?\d{1,12}(?:\.\d{1,2})?$/.test(value)) {
+      throw new StudentInputError("Recorded fee balance must be an amount from -999999999999.99 to 999999999999.99 with up to two decimal places.");
     }
     cleaned.fee_balance = normalizeMoney(value);
   }

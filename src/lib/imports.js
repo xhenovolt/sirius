@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { assertTenantId, queryTenant, queryTenantOne, withTenantTransaction } from "./dbTenant.js";
 import { checkCapacity } from "./entitlements.js";
+import { normalizeMoney } from "./money.js";
 
 const requiredFields = ["student_account_no", "first_name", "last_name"];
 
@@ -35,7 +36,7 @@ const maxLengths = {
   parent_phone: 32,
 };
 const fieldLabels = { student_account_no: "student account number" };
-const feeBalancePattern = /^\d{1,12}(?:\.\d{1,2})?$/;
+const feeBalancePattern = /^-?\d{1,12}(?:\.\d{1,2})?$/;
 
 export const maxImportRows = 20000;
 export const defaultPageSize = 50;
@@ -53,11 +54,6 @@ export class ImportError extends Error {
 
 function clean(value) {
   return value === undefined || value === null ? "" : String(value).trim();
-}
-
-function normalizeFeeBalance(value) {
-  const [whole, fraction = ""] = value.split(".");
-  return `${whole.replace(/^0+(?=\d)/, "")}.${fraction.padEnd(2, "0")}`;
 }
 
 function toJson(value) {
@@ -91,7 +87,7 @@ export function normalizeRow(row, mapping) {
       }
     }
     if (field === "fee_balance" && value && feeBalancePattern.test(value)) {
-      value = normalizeFeeBalance(value);
+      value = normalizeMoney(value);
     }
     if (field === "student_type" && value) value = value.toUpperCase();
     normalized[field] = value;
@@ -110,7 +106,7 @@ export function validateRow(extracted, duplicateAccountNumbers = new Set()) {
   }
   const feeBalance = clean(extracted?.fee_balance);
   if (feeBalance && !feeBalancePattern.test(feeBalance)) {
-    errors.push("fee balance must be a non-negative amount with up to two decimal places");
+    errors.push("fee balance must be an amount with up to two decimal places");
   }
   const studentType = clean(extracted?.student_type).toUpperCase();
   if (studentType && !["DAY", "BOARDING"].includes(studentType)) {

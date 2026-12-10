@@ -19,6 +19,9 @@ const fakeDb = {
 mock.module("./db.js", { exports: { getDb: () => fakeDb } });
 mock.module("./dbTenant.js", {
   exports: {
+    assertTenantId(schoolId) {
+      if (!schoolId) throw new Error("missing school id");
+    },
     async queryTenant(schoolId, sql, params = []) {
       tenantCalls.push({ schoolId, sql, params });
       return [[]];
@@ -36,12 +39,15 @@ mock.module("./dbTenant.js", {
         photo_url: null,
         parent_name: "Parent",
         parent_phone: "+256700000000",
-        fee_balance: "0.00",
+        fee_balance: "-25.50",
         data_as_of: new Date("2026-03-10T10:00:00.000Z"),
         school_name: "School",
         registered_school_name: "School",
         current_term: "Term 1",
       };
+    },
+    async withTenantTransaction() {
+      throw new Error("unexpected transaction");
     },
   },
 });
