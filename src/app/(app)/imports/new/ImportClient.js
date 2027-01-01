@@ -426,7 +426,7 @@ export default function ImportClient({ canManage, initialBatchId = null }) {
                 <button type="button" className={filter === "all" ? "active" : ""} onClick={() => loadBatch(batch.id, 1, "all")} disabled={busy}>All rows</button>
                 <button type="button" className={filter === "invalid" ? "active" : ""} onClick={() => loadBatch(batch.id, 1, "invalid")} disabled={busy}>Needs attention ({batch.invalidRows})</button>
               </div>
-              <span className="preview-note">Compare each row with current records. Accept all, reject, or select fields; only accepted values are committed.</span>
+              <span className="preview-note">Compare each row with current records. Accept all, reject, or select fields; only accepted values are committed. Blank cells keep the current details.</span>
             </div>
             <div className="review-bulk-actions">
               {canManage && <button type="button" onClick={() => chooseVisibleRows("accepted")} disabled={busy || batch.status !== "preview"}>Accept visible valid rows</button>}

@@ -170,3 +170,15 @@ test("a review edit keeps staged fields it does not mention, but can still clear
   assert.equal(mergeRowUpdate(staged, { student_type: "boarding" }).student_type, "BOARDING");
   assert.equal(mergeRowUpdate(staged, { student_type: "" }).student_type, "");
 });
+
+test("blank import cells keep an existing student's saved details", () => {
+  const current = { student_account_no: "A-1", first_name: "Amina", last_name: "N", class_name: "S1", parent_phone: "+254700000001", photo_url: "https://x.test/a.jpg" };
+  const extracted = normalizeRow({ student_account_no: "A-1", first_name: "Amina", last_name: "N", class_name: "S2", parent_phone: "  " });
+  assert.deepEqual(acceptedStudentChanges(current, extracted, Object.keys(extracted)), { class_name: "S2" });
+
+  const shaped = shapeImportRow({
+    extracted, errors: [], existing_student_id: 1,
+    ...Object.fromEntries(Object.entries(current).map(([field, value]) => [`existing_${field}`, value])),
+  });
+  assert.deepEqual(shaped.differences, { class_name: { current: "S1", proposed: "S2" } });
+});

@@ -129,14 +129,16 @@ export function validateRow(extracted, duplicateAccountNumbers = new Set()) {
   return errors;
 }
 
+// A blank import cell means "not provided": it never erases a saved detail.
+// Staff clear a detail by editing the student.
 export function acceptedStudentChanges(current, proposed, acceptedFields) {
   const accepted = new Set(acceptedFields);
   const changedFields = Object.keys(fieldAliases).filter(
     (field) => accepted.has(field)
-      && !(field === "fee_balance" && !clean(proposed[field]))
+      && clean(proposed[field])
       && clean(current[field]) !== clean(proposed[field]),
   );
-  const changes = Object.fromEntries(changedFields.map((field) => [field, proposed[field] || null]));
+  const changes = Object.fromEntries(changedFields.map((field) => [field, proposed[field]]));
   if (changedFields.includes("first_name") || changedFields.includes("last_name")) {
     const firstName = changedFields.includes("first_name") ? proposed.first_name : current.first_name;
     const lastName = changedFields.includes("last_name") ? proposed.last_name : current.last_name;
@@ -174,14 +176,13 @@ export function shapeImportRow(row) {
   const differences = {};
   if (current) {
     for (const field of Object.keys(fieldAliases)) {
-      if (field === "fee_balance" && !extracted[field]) continue;
+      if (!extracted[field]) continue;
       if (clean(current[field]) !== clean(extracted[field])) {
         differences[field] = { current: current[field] ?? "", proposed: extracted[field] };
       }
     }
   } else {
     for (const field of Object.keys(fieldAliases)) {
-      if (field === "fee_balance" && !extracted[field]) continue;
       if (extracted[field]) differences[field] = { current: "", proposed: extracted[field] };
     }
   }

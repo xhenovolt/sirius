@@ -49,7 +49,7 @@ The importer also recognizes these headings. Capital letters, spaces, and punctu
 
 - Leading and trailing spaces in cell values are removed.
 - Student account numbers must be unique within the file and school. A student who already exists is matched by this number, never duplicated.
-- For a student who already exists, accepting a whole row also clears details whose cell is blank or whose column is not matched. Fee balance is the exception: a blank one keeps the current balance. Accept single fields to keep the rest.
+- For a student who already exists, a blank cell or a column that is not matched keeps the saved detail. To clear a detail, edit the student.
 - A new student with a blank fee balance is recorded as owing nothing, which counts as cleared.
 - In Excel, format student account numbers and phone numbers as text so leading zeros are kept.
 - The importer previews all rows first and imports only valid rows when confirmed.

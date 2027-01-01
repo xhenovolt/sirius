@@ -1322,3 +1322,5 @@ Phase 2: shared renderer + zod schema + Jipra Classic preset + live preview
 - Corrected the import guides (`EXCEL_IMPORT_FORMAT.md` and `/documentation`) and
   `example-students.csv`; `importGuide.test.js` keeps their columns and headings
   in step with the importer.
+- Blank or unmapped import cells no longer erase an existing student's details;
+  staff clear a detail by editing the student.
