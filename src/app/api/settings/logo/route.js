@@ -3,12 +3,12 @@ import { requireSchoolPermission } from "@/lib/auth";
 import { queryTenant } from "@/lib/dbTenant";
 import { uploadSchoolLogo } from "@/lib/cloudinary";
 import { recordAuditLog } from "@/lib/audit";
-import { maintenanceBlock } from "@/lib/maintenance";
+import { schoolWriteBlock } from "@/lib/schoolWriteGuard";
 
 export const runtime = "nodejs";
 
 export async function POST(request) {
-  const blocked = await maintenanceBlock();
+  const blocked = await schoolWriteBlock();
   if (blocked) return blocked;
   const admin = await requireSchoolPermission("school.settings.manage");
   if (!admin) return NextResponse.json({ error: "Permission to manage school settings is required." }, { status: 403 });

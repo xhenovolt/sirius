@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireSchoolPermission } from "@/lib/auth";
 import { CardTemplateError, listCardTemplates, saveCardTemplate } from "@/lib/cardTemplates";
 import { recordAuditLog } from "@/lib/audit";
-import { maintenanceBlock } from "@/lib/maintenance";
+import { schoolWriteBlock } from "@/lib/schoolWriteGuard";
 
 export async function GET() {
   const session = await requireSchoolPermission("cards.view");
@@ -16,7 +16,7 @@ export async function GET() {
 }
 
 export async function POST(request) {
-  const blocked = await maintenanceBlock();
+  const blocked = await schoolWriteBlock();
   if (blocked) return blocked;
   const admin = await requireSchoolPermission("cards.manage");
   if (!admin) return NextResponse.json({ error: "Permission to manage card templates is required." }, { status: 403 });

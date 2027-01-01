@@ -13,6 +13,7 @@ import { controlAudit, clientIp } from "@/lib/control/auth";
 import { requireControl, scopeClause, schoolInScope } from "@/lib/control/guard";
 import { listPlans, assignPlanToSchool, renewSchool } from "@/lib/control/subscriptions";
 import { createSchoolWithSuperAdmin } from "@/lib/tenancy";
+import { isSubscriptionExpired } from "@/lib/subscriptionAccess";
 import { getFreeTrialCardLimit } from "@/lib/control/platform-settings";
 
 export const runtime = "nodejs";
@@ -59,7 +60,7 @@ export async function GET(request) {
   const [rows, totalRows, plans] = await Promise.all([
     query(
       `SELECT s.school_id, s.school_name, s.school_code, s.status, s.subscription_plan, s.subscription_status,
-              s.subscription_end_date, s.created_at,
+              DATE_FORMAT(s.subscription_end_date, '%Y-%m-%d') AS subscription_end_date, s.created_at,
               (SELECT COUNT(*) FROM students st WHERE st.school_id = s.school_id AND st.status = 'active') learners,
               (SELECT COUNT(*) FROM users u WHERE u.school_id = s.school_id AND u.deleted_at IS NULL AND u.status = 'active') users,
               (SELECT COUNT(DISTINCT u.id)
@@ -91,6 +92,7 @@ export async function GET(request) {
       subscription_plan: r.subscription_plan,
       subscription_status: r.subscription_status,
       subscription_end_date: r.subscription_end_date,
+      subscription_expired: isSubscriptionExpired({ plan: r.subscription_plan, endsOn: r.subscription_end_date }),
       created_at: r.created_at,
       learners: Number(r.learners || 0),
       users: Number(r.users || 0),

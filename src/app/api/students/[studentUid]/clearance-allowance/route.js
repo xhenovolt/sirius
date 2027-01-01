@@ -3,7 +3,7 @@ import { requireSchoolPermission } from "@/lib/auth";
 import { kampalaDate } from "@/lib/clearance";
 import { queryTenant, queryTenantOne, withTenantTransaction } from "@/lib/dbTenant";
 import { recordAuditLog } from "@/lib/audit";
-import { maintenanceBlock } from "@/lib/maintenance";
+import { schoolWriteBlock } from "@/lib/schoolWriteGuard";
 
 function isDate(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -51,7 +51,7 @@ export async function GET(request, { params }) {
 }
 
 export async function POST(request, { params }) {
-  const blocked = await maintenanceBlock();
+  const blocked = await schoolWriteBlock();
   if (blocked) return blocked;
   const admin = await requireSchoolPermission("clearance.manage");
   if (!admin) return NextResponse.json({ error: "Permission to manage clearance allowances is required." }, { status: 403 });
@@ -105,7 +105,7 @@ export async function POST(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
-  const blocked = await maintenanceBlock();
+  const blocked = await schoolWriteBlock();
   if (blocked) return blocked;
   const admin = await requireSchoolPermission("clearance.manage");
   if (!admin) return NextResponse.json({ error: "Permission to manage clearance allowances is required." }, { status: 403 });

@@ -9,6 +9,7 @@ import { query } from "@/lib/control/db";
 import { controlAudit, clientIp } from "@/lib/control/auth";
 import { requireControl } from "@/lib/control/guard";
 import { scopeClause } from "@/lib/control/guard";
+import { kampalaDate } from "@/lib/clearance";
 
 export const runtime = "nodejs";
 
@@ -44,6 +45,14 @@ export async function GET(request) {
   );
   if (Number(trialCount.n || 0) > 0) {
     problems.push({ severity: "warning", text: `${trialCount.n} school(s) have no plan — they are on the free trial` });
+  }
+
+  const expired = await one(
+    `SELECT COUNT(*) n FROM schools WHERE deleted_at IS NULL AND subscription_plan <> '' AND subscription_end_date < ?${scoped.sql}`,
+    [kampalaDate(), ...scoped.params],
+  );
+  if (Number(expired.n || 0) > 0) {
+    problems.push({ severity: "warning", text: `${expired.n} school(s) have an expired plan — they are read-only until renewed` });
   }
 
   await controlAudit(user.id, "viewed_overview", "overview", null, clientIp(request));

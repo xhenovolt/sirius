@@ -7,6 +7,7 @@ import { recordAuditLog } from "./audit.js";
 import { assignRole, createSchoolWithSuperAdmin, findRoleId, superAdminSlug } from "./tenancy.js";
 import { checkCapacity } from "./entitlements.js";
 import { getLoginFailureReason, SchoolAccessError } from "./loginFailure.js";
+import { isSubscriptionExpired } from "./subscriptionAccess.js";
 import { clearLoginAttempts, reserveLoginAttempt } from "./loginThrottle.js";
 import { assertSchoolPassword } from "./schoolPassword.js";
 import { hasSchoolPermission } from "./schoolPermissions.js";
@@ -43,6 +44,8 @@ const sessionSelect = `
          u.school_id AS schoolId,
          u.must_change_password AS mustChangePassword,
          s.id AS sessionId,
+         sc.subscription_plan AS subscriptionPlan,
+         DATE_FORMAT(sc.subscription_end_date, '%Y-%m-%d') AS subscriptionEndsOn,
          COALESCE((
            SELECT r.slug
            FROM user_roles ur
@@ -109,6 +112,8 @@ function shapeSession(row) {
     role: row.roleSlug,
     isSuperAdmin: Boolean(row.isSuperAdmin),
     isSchoolAdmin: Boolean(row.isSchoolAdmin),
+    subscriptionEndsOn: row.subscriptionPlan ? row.subscriptionEndsOn : null,
+    subscriptionExpired: isSubscriptionExpired({ plan: row.subscriptionPlan, endsOn: row.subscriptionEndsOn }),
     permissions: row.permissionList ? row.permissionList.split(",") : [],
   };
 }

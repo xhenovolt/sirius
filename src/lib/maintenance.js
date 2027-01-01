@@ -1,8 +1,7 @@
 import { getMaintenance, isReadOnly } from "./control/platform-settings.js";
 
 /**
- * Call first in every school route that changes data. Returns the response to
- * send while the platform is read-only, or null when writes are allowed. Reads
+ * Returns the response to send while the platform is read-only, or null when writes are allowed. Reads
  * the setting uncached: a write must not slip through after an operator has
  * switched read-only mode on.
  */
@@ -22,6 +21,7 @@ export async function getMaintenanceNotice() {
   if (mode === "off") return null;
   const readOnly = isReadOnly(mode);
   return {
+    title: readOnly ? "Read-only mode" : "Notice",
     readOnly,
     message: message.trim() || (readOnly
       ? "Sirius is undergoing maintenance."

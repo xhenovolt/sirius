@@ -1293,4 +1293,10 @@ Phase 2: shared renderer + zod schema + Jipra Classic preset + live preview
   school workspace; `read_only` also rejects every school write with 503.
   Sign-in, sign-out, QR verification, and their security logs keep working,
   and the Control Center is never blocked. New school routes that change data
-  must call `maintenanceBlock()` first; a test enforces this.
+  must check this first; a test enforces it.
+- An expired plan makes a school read-only from the day after its end date
+  (Uganda time). Sign-in, records, QR verification, and the account safety
+  actions (disable, log out, reset password) keep working. Administrators see
+  a warning for the last 14 days. The Control Center lists end dates and has a
+  Renew button. Schools without a plan are unaffected: `free_trial_days` is
+  still not enforced. School write routes now call `schoolWriteBlock()`.

@@ -137,6 +137,13 @@ export default function SchoolsPage() {
                         {data.plans.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
                       </select>
                     ) : <span className="capitalize text-slate-300">{s.subscription_plan || "trial"}</span>}
+                    {s.subscription_plan && (
+                      <div className={`mt-1 text-[11px] ${s.subscription_expired ? "text-rose-300" : "text-slate-500"}`}>
+                        {s.subscription_end_date
+                          ? `${s.subscription_expired ? "Expired" : "Ends"} ${s.subscription_end_date}${s.subscription_expired ? " · read-only" : ""}`
+                          : "No end date"}
+                      </div>
+                    )}
                   </td>
                   <td className="px-3 py-2 text-right">{s.learners}</td>
                   <td className="px-3 py-2 text-right">{s.cards}</td>
@@ -145,6 +152,15 @@ export default function SchoolsPage() {
                     <span className={`text-[11px] px-2 py-0.5 rounded capitalize ${SEV[s.capacity] || SEV.ok}`}>{s.capacity}</span>
                   </td>
                   <td className="px-3 py-2 text-right whitespace-nowrap">
+                    {can("schools.edit") && s.subscription_plan && s.subscription_end_date && (
+                      <button
+                        disabled={busy}
+                        onClick={() => act({ school_id: s.school_id, action: "renew" }, `Renew ${s.school_name} for another billing cycle?`)}
+                        className="text-xs text-emerald-300 hover:underline mr-3 disabled:opacity-50"
+                      >
+                        Renew
+                      </button>
+                    )}
                     {can("schools.suspend") && (
                       <button
                         onClick={() => act({ school_id: s.school_id, action: s.status === "suspended" ? "reactivate" : "suspend" },

@@ -3,7 +3,7 @@ import { requireSchoolAdmin } from "@/lib/auth";
 import { recordAuditLog } from "@/lib/audit";
 import { createSchoolRole, deleteSchoolRole, listSchoolRoles, updateSchoolRole } from "@/lib/schoolRoles";
 import { SCHOOL_PERMISSION_CATALOG } from "@/lib/schoolPermissions";
-import { maintenanceBlock } from "@/lib/maintenance";
+import { schoolWriteBlock } from "@/lib/schoolWriteGuard";
 
 async function requireSuperAdmin() {
   const admin = await requireSchoolAdmin();
@@ -27,7 +27,7 @@ export async function GET() {
 }
 
 export async function POST(request) {
-  const blocked = await maintenanceBlock();
+  const blocked = await schoolWriteBlock();
   if (blocked) return blocked;
   const { admin, error } = await requireSuperAdmin();
   if (error) return error;
@@ -54,7 +54,7 @@ export async function POST(request) {
 }
 
 export async function PATCH(request) {
-  const blocked = await maintenanceBlock();
+  const blocked = await schoolWriteBlock();
   if (blocked) return blocked;
   const { admin, error } = await requireSuperAdmin();
   if (error) return error;
@@ -81,7 +81,7 @@ export async function PATCH(request) {
 }
 
 export async function DELETE(request) {
-  const blocked = await maintenanceBlock();
+  const blocked = await schoolWriteBlock();
   if (blocked) return blocked;
   const { admin, error } = await requireSuperAdmin();
   if (error) return error;

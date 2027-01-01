@@ -53,7 +53,7 @@ export default async function CardsPage() {
     ]);
     failingStep = "qr_identity_issuance";
     // Opening this page issues missing QR codes, which is a write.
-    readOnly = isReadOnly((await getMaintenance({ fresh: true })).mode);
+    readOnly = session.subscriptionExpired || isReadOnly((await getMaintenance({ fresh: true })).mode);
     const identities = await issueIdentitiesForStudents(
       session.school_id,
       students.map((student) => student.id),
@@ -93,7 +93,7 @@ function renderCardsPage({ students, school, cardLimitReached, readOnly = false,
       {preparationHint
         ? <div className="empty-state"><strong>Unable to prepare student cards.</strong><p>{preparationHint}</p></div>
         : <>
-          {cardLimitReached && readOnly && <div className="import-message">Sirius is read-only during maintenance. Showing only students whose QR codes were already issued.</div>}
+          {cardLimitReached && readOnly && <div className="import-message">Changes are turned off right now. Showing only students whose QR codes were already issued.</div>}
           {cardLimitReached && !readOnly && students.length > 0 && <div className="import-message">Card capacity reached. Showing cards already issued and any new cards within your remaining limit.</div>}
           <CardProductionClient students={students} school={school} templates={templates} />
         </>}
