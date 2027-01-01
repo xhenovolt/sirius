@@ -8,6 +8,7 @@ import { NextResponse } from "next/server";
 import { query } from "@/lib/control/db";
 import { controlAudit, clientIp } from "@/lib/control/auth";
 import { requireControl } from "@/lib/control/guard";
+import { getFreeTrialDays } from "@/lib/control/platform-settings";
 import { scopeClause } from "@/lib/control/guard";
 import { kampalaDate } from "@/lib/clearance";
 
@@ -53,6 +54,17 @@ export async function GET(request) {
   );
   if (Number(expired.n || 0) > 0) {
     problems.push({ severity: "warning", text: `${expired.n} school(s) have an expired plan — they are read-only until renewed` });
+  }
+
+  const trialDays = await getFreeTrialDays();
+  const endedTrials = await one(
+    `SELECT COUNT(*) n FROM schools
+      WHERE deleted_at IS NULL AND (subscription_plan IS NULL OR subscription_plan = '')
+        AND COALESCE(trial_end_date, CASE WHEN ? > 0 THEN DATE_ADD(DATE(created_at), INTERVAL ? DAY) END) < ?${scoped.sql}`,
+    [trialDays, trialDays, kampalaDate(), ...scoped.params],
+  );
+  if (Number(endedTrials.n || 0) > 0) {
+    problems.push({ severity: "warning", text: `${endedTrials.n} free trial(s) have ended — those schools are read-only until you assign a plan` });
   }
 
   await controlAudit(user.id, "viewed_overview", "overview", null, clientIp(request));

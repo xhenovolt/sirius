@@ -1,15 +1,37 @@
 import { kampalaDate } from "./clearance.js";
 
 /**
- * What a school may do once its paid plan has run out: everything stays
- * readable, but changes are refused until the Control Center renews the plan.
- * A school without a plan, or on a plan with no end date, never expires here.
+ * What a school may do once its plan or free trial has run out: everything
+ * stays readable, but changes are refused until the Control Center renews or
+ * assigns a plan. A plan with no end date never expires.
  */
 const warningDays = 14;
 
-/** `endsOn` is the last paid day (YYYY-MM-DD), so access lasts through it. */
-export function isSubscriptionExpired({ plan, endsOn }, today = kampalaDate()) {
-  return Boolean(plan && endsOn && endsOn < today);
+/**
+ * Works out which date governs a school: its plan's end date, or for a school
+ * with no plan the trial's. `trial_end_date` overrides the platform trial
+ * length, which counts from the day the school was created. A length of 0, or a
+ * missing setting, means trials have no time limit. All dates are YYYY-MM-DD,
+ * and access lasts through `endsOn`.
+ */
+export function resolveSubscription({ plan, planEndsOn, trialEndsOn, createdOn, trialDays }, today = kampalaDate()) {
+  let endsOn = planEndsOn || null;
+  if (!plan) {
+    const days = Math.floor(Number(trialDays));
+    endsOn = trialEndsOn || (createdOn && days > 0
+      ? new Date(Date.parse(createdOn) + days * 86_400_000).toISOString().slice(0, 10)
+      : null);
+  }
+  return { isTrial: !plan, endsOn, expired: Boolean(endsOn && endsOn < today) };
+}
+
+/** What the school has, as it reads mid-sentence. */
+function subscriptionName(session) {
+  return session.subscriptionIsTrial ? "free trial" : "subscription";
+}
+
+function remedy(session) {
+  return session.subscriptionIsTrial ? "choose a plan" : "renew it";
 }
 
 function formatDate(date) {
@@ -22,7 +44,7 @@ function formatDate(date) {
 export function subscriptionBlock(session) {
   if (!session?.subscriptionExpired) return null;
   return Response.json({
-    error: `Your school's Sirius subscription ended on ${formatDate(session.subscriptionEndsOn)}, so nothing was changed. Contact Xhenvolt to renew it.`,
+    error: `Your school's Sirius ${subscriptionName(session)} ended on ${formatDate(session.subscriptionEndsOn)}, so nothing was changed. Contact Xhenvolt to ${remedy(session)}.`,
     code: "SUBSCRIPTION_EXPIRED",
   }, { status: 403 });
 }
@@ -33,16 +55,16 @@ export function getSubscriptionNotice(session, today = kampalaDate()) {
   if (!endsOn) return null;
   if (session.subscriptionExpired) {
     return {
-      title: "Subscription ended",
+      title: session.subscriptionIsTrial ? "Free trial ended" : "Subscription ended",
       readOnly: true,
-      message: `Your school's subscription ended on ${formatDate(endsOn)}. Contact Xhenvolt to renew it.`,
+      message: `Your school's ${subscriptionName(session)} ended on ${formatDate(endsOn)}. Contact Xhenvolt to ${remedy(session)}.`,
     };
   }
   const daysLeft = Math.round((Date.parse(endsOn) - Date.parse(today)) / 86_400_000);
   if (!session.isSchoolAdmin || daysLeft > warningDays) return null;
   return {
-    title: "Subscription ending soon",
+    title: session.subscriptionIsTrial ? "Free trial ending soon" : "Subscription ending soon",
     readOnly: false,
-    message: `Your school's subscription ends on ${formatDate(endsOn)}. Contact Xhenvolt to renew it and avoid interruption.`,
+    message: `Your school's ${subscriptionName(session)} ends on ${formatDate(endsOn)}. Contact Xhenvolt to ${remedy(session)} and avoid interruption.`,
   };
 }

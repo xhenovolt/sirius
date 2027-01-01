@@ -137,10 +137,10 @@ export default function SchoolsPage() {
                         {data.plans.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
                       </select>
                     ) : <span className="capitalize text-slate-300">{s.subscription_plan || "trial"}</span>}
-                    {s.subscription_plan && (
+                    {(s.subscription_plan || s.access_ends_on) && (
                       <div className={`mt-1 text-[11px] ${s.subscription_expired ? "text-rose-300" : "text-slate-500"}`}>
-                        {s.subscription_end_date
-                          ? `${s.subscription_expired ? "Expired" : "Ends"} ${s.subscription_end_date}${s.subscription_expired ? " · read-only" : ""}`
+                        {s.access_ends_on
+                          ? `${s.subscription_expired ? "Expired" : "Ends"} ${s.access_ends_on}${s.subscription_expired ? " · read-only" : ""}`
                           : "No end date"}
                       </div>
                     )}

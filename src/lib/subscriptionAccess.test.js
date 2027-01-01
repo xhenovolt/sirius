@@ -1,17 +1,29 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { getSubscriptionNotice, isSubscriptionExpired, subscriptionBlock } from "./subscriptionAccess.js";
+import { getSubscriptionNotice, resolveSubscription, subscriptionBlock } from "./subscriptionAccess.js";
 
-test("a plan lasts through its end date", () => {
-  const school = { plan: "starter", endsOn: "2027-03-10" };
-  assert.equal(isSubscriptionExpired(school, "2027-03-10"), false);
-  assert.equal(isSubscriptionExpired(school, "2027-03-11"), true);
+test("a plan lasts through its end date and ignores trial settings", () => {
+  const school = { plan: "starter", planEndsOn: "2027-03-10", createdOn: "2020-01-01", trialDays: "30" };
+  assert.deepEqual(resolveSubscription(school, "2027-03-10"), { isTrial: false, endsOn: "2027-03-10", expired: false });
+  assert.equal(resolveSubscription(school, "2027-03-11").expired, true);
+  assert.equal(resolveSubscription({ ...school, planEndsOn: null }, "2027-03-11").expired, false);
 });
 
-test("schools without a plan or an end date never expire", () => {
-  assert.equal(isSubscriptionExpired({ plan: null, endsOn: "2020-01-01" }, "2027-03-11"), false);
-  assert.equal(isSubscriptionExpired({ plan: "starter", endsOn: null }, "2027-03-11"), false);
+test("a school without a plan gets the trial length, counted from creation", () => {
+  const school = { plan: null, createdOn: "2027-02-01", trialDays: "30" };
+  assert.deepEqual(resolveSubscription(school, "2027-03-03"), { isTrial: true, endsOn: "2027-03-03", expired: false });
+  assert.equal(resolveSubscription(school, "2027-03-04").expired, true);
+  assert.equal(resolveSubscription({ ...school, trialEndsOn: "2027-06-01" }, "2027-03-04").expired, false);
+});
+
+test("an unlimited, missing, or invalid trial length never locks a school", () => {
+  for (const trialDays of ["0", 0, null, undefined, "", "soon", -5]) {
+    assert.deepEqual(
+      resolveSubscription({ plan: "", createdOn: "2020-01-01", trialDays }, "2027-03-04"),
+      { isTrial: true, endsOn: null, expired: false },
+    );
+  }
 });
 
 test("only an expired school is refused changes", async () => {
@@ -31,4 +43,10 @@ test("administrators are warned for the last 14 days, and everyone sees an ended
   assert.equal(getSubscriptionNotice({ ...admin, isSchoolAdmin: false }, "2027-03-14"), null);
   const ended = getSubscriptionNotice({ isSchoolAdmin: false, subscriptionExpired: true, subscriptionEndsOn: "2027-03-15" }, "2027-03-16");
   assert.equal(ended.readOnly, true);
+});
+
+test("trial schools are told to choose a plan", async () => {
+  const session = { subscriptionIsTrial: true, subscriptionExpired: true, subscriptionEndsOn: "2027-03-03" };
+  assert.match((await subscriptionBlock(session).json()).error, /free trial ended on 3 March 2027.*choose a plan/);
+  assert.equal(getSubscriptionNotice(session, "2027-03-04").title, "Free trial ended");
 });

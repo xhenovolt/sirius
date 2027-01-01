@@ -136,9 +136,9 @@ export default function SettingsPage() {
 
       <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-3">
         <h2 className="font-semibold">Free trial</h2>
-        <p className="text-xs text-slate-500">A school without a paid plan may generate this many cards before it must subscribe.</p>
+        <p className="text-xs text-slate-500">A school without a paid plan may generate this many cards before it must subscribe. Once its trial length has passed, counted from the day it was created, it becomes read-only until you assign a plan. A shorter length applies to existing schools too.</p>
         <div className="grid sm:grid-cols-2 gap-3">
-          <label className="text-xs text-slate-400 space-y-1">Trial length (days)
+          <label className="text-xs text-slate-400 space-y-1">Trial length in days (0 = no time limit)
             <input value={form.free_trial_days} disabled={!editable} onChange={(e) => setForm({ ...form, free_trial_days: e.target.value })} type="number" min="0" className={input} />
           </label>
           <label className="text-xs text-slate-400 space-y-1">Free-trial card limit (blank = unlimited)

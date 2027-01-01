@@ -7,7 +7,7 @@ import { recordAuditLog } from "./audit.js";
 import { assignRole, createSchoolWithSuperAdmin, findRoleId, superAdminSlug } from "./tenancy.js";
 import { checkCapacity } from "./entitlements.js";
 import { getLoginFailureReason, SchoolAccessError } from "./loginFailure.js";
-import { isSubscriptionExpired } from "./subscriptionAccess.js";
+import { resolveSubscription } from "./subscriptionAccess.js";
 import { clearLoginAttempts, reserveLoginAttempt } from "./loginThrottle.js";
 import { assertSchoolPassword } from "./schoolPassword.js";
 import { hasSchoolPermission } from "./schoolPermissions.js";
@@ -45,7 +45,10 @@ const sessionSelect = `
          u.must_change_password AS mustChangePassword,
          s.id AS sessionId,
          sc.subscription_plan AS subscriptionPlan,
-         DATE_FORMAT(sc.subscription_end_date, '%Y-%m-%d') AS subscriptionEndsOn,
+         DATE_FORMAT(sc.subscription_end_date, '%Y-%m-%d') AS planEndsOn,
+         DATE_FORMAT(sc.trial_end_date, '%Y-%m-%d') AS trialEndsOn,
+         DATE_FORMAT(sc.created_at, '%Y-%m-%d') AS schoolCreatedOn,
+         (SELECT value_text FROM platform_settings WHERE key_name = 'free_trial_days' LIMIT 1) AS trialDays,
          COALESCE((
            SELECT r.slug
            FROM user_roles ur
@@ -102,6 +105,13 @@ const sessionSelect = `
 
 function shapeSession(row) {
   if (!row) return null;
+  const subscription = resolveSubscription({
+    plan: row.subscriptionPlan,
+    planEndsOn: row.planEndsOn,
+    trialEndsOn: row.trialEndsOn,
+    createdOn: row.schoolCreatedOn,
+    trialDays: row.trialDays,
+  });
   return {
     id: row.id,
     email: row.email,
@@ -112,8 +122,9 @@ function shapeSession(row) {
     role: row.roleSlug,
     isSuperAdmin: Boolean(row.isSuperAdmin),
     isSchoolAdmin: Boolean(row.isSchoolAdmin),
-    subscriptionEndsOn: row.subscriptionPlan ? row.subscriptionEndsOn : null,
-    subscriptionExpired: isSubscriptionExpired({ plan: row.subscriptionPlan, endsOn: row.subscriptionEndsOn }),
+    subscriptionIsTrial: subscription.isTrial,
+    subscriptionEndsOn: subscription.endsOn,
+    subscriptionExpired: subscription.expired,
     permissions: row.permissionList ? row.permissionList.split(",") : [],
   };
 }

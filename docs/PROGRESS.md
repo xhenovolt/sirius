@@ -1298,5 +1298,8 @@ Phase 2: shared renderer + zod schema + Jipra Classic preset + live preview
   (Uganda time). Sign-in, records, QR verification, and the account safety
   actions (disable, log out, reset password) keep working. Administrators see
   a warning for the last 14 days. The Control Center lists end dates and has a
-  Renew button. Schools without a plan are unaffected: `free_trial_days` is
-  still not enforced. School write routes now call `schoolWriteBlock()`.
+  Renew button. School write routes now call `schoolWriteBlock()`.
+- Free trials are time-limited the same way: a school with no plan becomes
+  read-only once `free_trial_days` have passed since it was created, unless
+  `schools.trial_end_date` sets its own date. 0 means no time limit. This
+  applies to existing schools as soon as it is deployed.

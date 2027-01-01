@@ -96,7 +96,7 @@ export async function getFreeTrialCardLimit() {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
-/** Length of a free trial, in days (0 = no trial). */
+/** Length of a free trial, in days (0 = no time limit). */
 export async function getFreeTrialDays() {
   const n = Number(await getSetting('free_trial_days'));
   return Number.isFinite(n) && n > 0 ? n : 0;
