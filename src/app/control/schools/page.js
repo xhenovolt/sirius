@@ -148,14 +148,14 @@ export default function SchoolsPage() {
                     {can("schools.suspend") && (
                       <button
                         onClick={() => act({ school_id: s.school_id, action: s.status === "suspended" ? "reactivate" : "suspend" },
-                          s.status === "suspended" ? null : `Suspend ${s.school_name}?`)}
+                          s.status === "suspended" ? null : `Suspend ${s.school_name}? Its users lose access immediately until you reactivate it.`)}
                         className="text-xs text-amber-300 hover:underline mr-3"
                       >
                         {s.status === "suspended" ? "Reactivate" : "Suspend"}
                       </button>
                     )}
                     {can("schools.delete") && (
-                      <button onClick={() => act({ school_id: s.school_id, action: "soft_delete" }, `Archive ${s.school_name}? Its data is kept but it is hidden.`)}
+                      <button onClick={() => act({ school_id: s.school_id, action: "soft_delete" }, `Archive ${s.school_name}? Its users lose access immediately. Its data is kept but it is hidden.`)}
                         className="text-xs text-rose-300 hover:underline">Archive</button>
                     )}
                   </td>

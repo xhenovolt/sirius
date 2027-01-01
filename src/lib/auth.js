@@ -6,7 +6,7 @@ import { queryTenant, withTenantTransaction } from "./dbTenant.js";
 import { recordAuditLog } from "./audit.js";
 import { assignRole, createSchoolWithSuperAdmin, findRoleId, superAdminSlug } from "./tenancy.js";
 import { checkCapacity } from "./entitlements.js";
-import { getLoginFailureReason } from "./loginFailure.js";
+import { getLoginFailureReason, SchoolAccessError } from "./loginFailure.js";
 import { assertSchoolPassword } from "./schoolPassword.js";
 import { hasSchoolPermission } from "./schoolPermissions.js";
 export { hasSchoolPermission };
@@ -85,12 +85,15 @@ const sessionSelect = `
          ), '') AS permissionList
   FROM sessions s
   JOIN users u ON u.id = s.user_id
+  JOIN schools sc ON sc.school_id = u.school_id
   WHERE s.token_hash = ?
     AND s.school_id = u.school_id
     AND s.expires_at > CURRENT_TIMESTAMP
     AND s.is_active = 1
     AND u.status = 'active'
     AND u.deleted_at IS NULL
+    AND sc.status <> 'suspended'
+    AND sc.deleted_at IS NULL
   LIMIT 1`;
 
 function shapeSession(row) {
@@ -204,9 +207,11 @@ export async function createUser({ schoolId, email, password, displayName, phone
 export async function authenticate(email, password, request) {
   const normalizedEmail = String(email).trim().toLowerCase();
   const [rows] = await getDb().query(
-    `SELECT id, email, display_name, password_hash, school_id, status
-       FROM users
-      WHERE email = ? AND deleted_at IS NULL
+    `SELECT u.id, u.email, u.display_name, u.password_hash, u.school_id, u.status,
+            sc.status AS school_status, sc.deleted_at AS school_deleted_at
+       FROM users u
+       JOIN schools sc ON sc.school_id = u.school_id
+      WHERE u.email = ? AND u.deleted_at IS NULL
       LIMIT 1`,
     [normalizedEmail],
   );
@@ -226,6 +231,7 @@ export async function authenticate(email, password, request) {
       entityId: String(user.id),
       details: { reason: failureReason },
     });
+    if (failureReason.startsWith("school_")) throw new SchoolAccessError(failureReason);
     return null;
   }
 

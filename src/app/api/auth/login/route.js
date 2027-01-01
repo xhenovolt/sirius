@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { authenticate } from "@/lib/auth";
 import { recordAuditLog } from "@/lib/audit";
+import { SchoolAccessError } from "@/lib/loginFailure";
 
 export async function POST(request) {
   try {
@@ -13,6 +14,7 @@ export async function POST(request) {
     await recordAuditLog({ session: user, request, action: "login.success", entityType: "user", entityId: String(user.id) });
     return NextResponse.json({ user });
   } catch (error) {
+    if (error instanceof SchoolAccessError) return NextResponse.json({ error: error.message }, { status: error.status });
     console.error("Login failed", error);
     return NextResponse.json({ error: "Unable to sign in. Please try again." }, { status: 503 });
   }
