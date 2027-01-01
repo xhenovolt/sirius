@@ -77,3 +77,9 @@ export const CheckCircle2 = ({ className }) => (
 export const Database = ({ className }) => (
   <svg {...base} className={className}><ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5" /><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /></svg>
 );
+export const Palette = ({ className }) => (
+  <svg {...base} className={className}><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.8 0-1.300-1-1.500-1-2.700 0-.9.700-1.500 1.700-1.500H17a4 4 0 0 0 4-4c0-4.500-4-8-9-8z" /><circle cx="7.500" cy="11" r=".8" /><circle cx="11" cy="7.500" r=".8" /><circle cx="15.500" cy="8.500" r=".8" /></svg>
+);
+export const LogIn = ({ className }) => (
+  <svg {...base} className={className}><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /><path d="M10 17l5-5-5-5" /><path d="M15 12H3" /></svg>
+);

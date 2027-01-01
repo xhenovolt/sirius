@@ -38,6 +38,7 @@ export const appNav = [
   {
     label: "Settings", icon: "gear", items: [
       { href: "/settings/school", label: "School", perm: "school.settings.manage" },
+      { href: "/settings/theme", label: "Theme", perm: "school.settings.manage" },
       { href: "/settings/users", label: "Users", perm: "users.manage" },
       { href: "/settings/roles", label: "Roles", superadmin: true },
       { href: "/settings/audit", label: "Audit log", perm: "audit.view" },
@@ -81,7 +82,7 @@ const CRUMB_LABELS = {
   cards: "Cards", designer: "Designer", preview: "Preview", batches: "Print batches",
   clearance: "Clearance", allowances: "Allowances", thresholds: "Thresholds",
   verify: "Verification", log: "Scan log",
-  settings: "Settings", school: "School", users: "Users", roles: "Roles", audit: "Audit log",
+  settings: "Settings", school: "School", theme: "Theme", users: "Users", roles: "Roles", audit: "Audit log",
   profile: "My profile",
 };
 

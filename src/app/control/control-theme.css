@@ -1,0 +1,62 @@
+/* ─── The Control Center's look ─────────────────────────────────────────────
+   Pages in /control use Tailwind's slate, indigo, emerald, rose, amber and sky
+   classes. Tailwind draws those from --color-* variables, so this file sets the
+   variables inside .ctl and pages need no light: or dark: classes of their own.
+   · Indigo is the brand colour; its values come from the chosen palette
+     (src/lib/appearance.js, Control Center → Theme).
+   · Light turns the slate scale around: 950 is the page, 900 a card, 800 a line,
+     100 the main text. The pale text steps of each colour become dark ones.
+   Write headings as text-slate-100, never text-white: white is only for text on
+   a coloured button.
+   ─────────────────────────────────────────────────────────────────────────── */
+.ctl { color-scheme: dark; background: var(--color-slate-950); color: var(--color-slate-100); --color-slate-500: #8593a8; --color-slate-600: #7b8aa1; }
+
+.ctl[data-theme="light"] {
+  color-scheme: light;
+  --color-slate-100: #0f172a; --color-slate-200: #1e293b; --color-slate-300: #334155; --color-slate-400: #475569;
+  --color-slate-500: #5b6b80; --color-slate-600: #5b6b80; --color-slate-700: #cbd5e1; --color-slate-800: #e2e8f0;
+  --color-slate-900: #ffffff; --color-slate-950: #f6f8f9;
+  --color-emerald-200: #065f46; --color-emerald-300: #047857; --color-emerald-400: #047857;
+  --color-rose-200: #9f1239; --color-rose-300: #be123c; --color-rose-400: #be123c; --color-rose-800: #fecdd3; --color-rose-950: #fff1f2;
+  --color-amber-200: #92400e; --color-amber-300: #92400e; --color-amber-400: #92400e;
+  --color-sky-200: #075985; --color-sky-300: #0369a1; --color-sky-400: #0369a1;
+}
+/* Fields are white, and grey buttons lighter than the lines around them. */
+.ctl[data-theme="light"] :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { background-color: #fff; }
+.ctl[data-theme="light"] .bg-slate-800:not(:hover) { background-color: #eef2f6; }
+.ctl[data-theme="light"] :is(.bg-slate-900, .bg-slate-900\/60).rounded-2xl { box-shadow: 0 1px 2px rgb(15 23 42 / .05), 0 10px 26px -18px rgb(15 23 42 / .25); }
+
+.ctl[data-theme="contrast"] {
+  --color-slate-100: #fff; --color-slate-200: #fff; --color-slate-300: #fff; --color-slate-400: #fff; --color-slate-500: #fff;
+  --color-slate-600: #fff; --color-slate-700: #fff; --color-slate-800: #fff; --color-slate-900: #000; --color-slate-950: #000;
+  --color-indigo-200: #dbeafe; --color-indigo-300: #bfdbfe; --color-indigo-400: #bfdbfe;
+}
+/* White lines need the 700 and 800 steps, so surfaces drawn with them go black. */
+.ctl[data-theme="contrast"] [class*="bg-slate-"] { background-color: #000 !important; }
+
+/* Coloured and dark sidebars carry white text in every theme. */
+.ctl[data-side]:not([data-side="light"], [data-theme="contrast"]) [data-surface="sidebar"] {
+  background: linear-gradient(180deg, var(--con-side-from), var(--con-side-to)); border-color: transparent; color: #fff; color-scheme: dark;
+  --color-slate-100: #fff; --color-slate-200: #fff; --color-slate-400: rgb(255 255 255 / .84); --color-slate-500: rgb(255 255 255 / .72);
+  --color-slate-800: rgb(255 255 255 / .17); --color-indigo-300: #fff; --color-indigo-500: #fff;
+}
+/* A card on that colour goes back to the theme's own text and lines. */
+.ctl[data-side]:not([data-side="light"], [data-theme="contrast"]) [data-card] {
+  color-scheme: inherit; --color-slate-100: #e2e8f0; --color-slate-200: #e2e8f0; --color-slate-400: #a3b1c4; --color-slate-500: #8593a8; --color-slate-800: #1e293b; --color-indigo-500: var(--color-indigo-600);
+}
+.ctl[data-theme="light"][data-side]:not([data-side="light"]) [data-card] {
+  color-scheme: light; --color-slate-100: #0f172a; --color-slate-200: #1e293b; --color-slate-400: #475569; --color-slate-500: #5b6b80; --color-slate-800: #e2e8f0;
+}
+.ctl [data-mark] { background: var(--con-side-mark, #fff); color: var(--con-side-to, #000); }
+
+:root:has(.ctl) { scroll-padding-top: 4.5rem; }
+/* The public site's footer does not belong under the console. */
+body:has(.ctl) > .app-signature { display: none; }
+
+/* Print: a clean white sheet, so exports are legible. */
+@media print {
+  .no-print { display: none !important; }
+  .control-print-area { background: #fff !important; }
+  .control-print-area, .control-print-area * { color: #111 !important; }
+  .control-print-area [class*="bg-slate"] { background: #fff !important; border-color: #d4d4d8 !important; box-shadow: none !important; }
+}

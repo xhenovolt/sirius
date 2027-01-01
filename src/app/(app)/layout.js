@@ -3,6 +3,8 @@ import { getSession } from "@/lib/auth";
 import { getSchoolSettings } from "@/lib/students";
 import { getMaintenanceNotice } from "@/lib/maintenance";
 import { getSubscriptionNotice } from "@/lib/subscriptionAccess";
+import { schoolThemeCss } from "@/lib/appearance";
+import { getSchoolTheme } from "@/lib/appearanceStore";
 import AppShell from "@/components/shell/AppShell";
 import { filterNav } from "@/components/shell/nav";
 
@@ -18,8 +20,11 @@ export default async function AppLayout({ children }) {
   } catch {
     // The shell must render even when the school lookup fails; pages surface their own errors.
   }
+  const theme = await getSchoolTheme(session.school_id);
   const notices = [await getMaintenanceNotice(), getSubscriptionNotice(session)].filter(Boolean);
   return (
+    <>
+    <style dangerouslySetInnerHTML={{ __html: schoolThemeCss(theme) }} />
     <AppShell
       notices={notices}
       nav={filterNav(session)}
@@ -28,5 +33,6 @@ export default async function AppLayout({ children }) {
     >
       {children}
     </AppShell>
+    </>
   );
 }

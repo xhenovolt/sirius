@@ -53,7 +53,7 @@ export const CONTROL_AREAS = [
     description: 'Who did what in the Control Center.',
     actions: { view: 'See the audit log' } },
 
-  { key: 'settings', label: 'Platform Settings', group: 'Access & security', pages: ['/control/settings'],
+  { key: 'settings', label: 'Platform Settings', group: 'Access & security', pages: ['/control/settings', '/control/theme', '/control/login-page'],
     description: 'Platform-wide rules: free-trial thresholds and maintenance mode.',
     actions: { view: 'See platform settings', edit: 'Change platform settings' } },
 

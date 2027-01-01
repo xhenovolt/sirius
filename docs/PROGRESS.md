@@ -1326,3 +1326,22 @@ Phase 2: shared renderer + zod schema + Jipra Classic preset + live preview
   staff clear a detail by editing the student.
 - Import review warns about new students with no fee balance (saved as owing 0,
   so CLEARED), counts them across the batch, and can filter to them.
+
+## 2027-01-01 — SQL page, themes, and login design
+
+- Control Center → SQL (super admins only) runs pasted SQL on the database in
+  the `TIDB_*` settings. Reads run at once and show up to 500 rows with CSV
+  download. Anything else needs the operator's password, plus the word RUN when
+  it can lose data. Scripts of row changes only are undone together when a
+  statement fails; table changes cannot be. Every run is logged before it starts,
+  SQL included.
+- The Control Center is light by default, with a coloured sidebar. Its palette
+  is chosen in Control Center → Theme; light, dark and high contrast stay each
+  operator's own choice. Colours live in `control-theme.css` and
+  `src/lib/appearance.js`.
+- Each school chooses a palette and sidebar style in Settings → Theme. Apply
+  migration `018_school_theme.sql`; until then every school keeps the original
+  look and saving explains what is missing. Printed cards are not affected.
+- Sign-in, sign-up and recovery share one design, edited in Control Center →
+  Login page: layout, colours, words, and holiday greetings on Uganda's dates.
+  Password fields have a Show button.
