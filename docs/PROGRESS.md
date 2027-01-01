@@ -1315,3 +1315,7 @@ Phase 2: shared renderer + zod schema + Jipra Classic preset + live preview
 - Clearance order changed: a student who owes nothing is always CLEARED and
   gets the full clearance card, even when an allowance or threshold applies.
   Previously those took precedence and produced a temporary slip.
+- Updated Next.js to 16.5.3 and mysql2, sharp, and transitive packages;
+  `npm audit` reports no known vulnerabilities. ExcelJS has no fixed release,
+  so `overrides` in `package.json` raise its `unzipper` and `uuid`, and
+  `serverExternalPackages` keeps it out of the bundle.

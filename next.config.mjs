@@ -1,5 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Load ExcelJS from node_modules: bundling it fails on an optional S3 module
+  // that its unzip dependency only needs for S3 files.
+  serverExternalPackages: ["exceljs"],
   async headers() {
     return [
       {
