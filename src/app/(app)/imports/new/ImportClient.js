@@ -1,5 +1,6 @@
 "use client";
 
+import { savesZeroBalance } from "@/lib/importReview";
 import { useEffect, useState } from "react";
 import { confirmDialog } from "@/lib/sweetAlert";
 
@@ -75,6 +76,7 @@ export default function ImportClient({ canManage, initialBatchId = null }) {
   const [mapping, setMapping] = useState({});
   const [templateName, setTemplateName] = useState("");
   const [filter, setFilter] = useState("all");
+  const [blankBalanceRows, setBlankBalanceRows] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -101,6 +103,7 @@ export default function ImportClient({ canManage, initialBatchId = null }) {
     setDrafts(seedDrafts(payload.rows));
     setDecisions(seedDecisions(payload.rows));
     setTotal(payload.total);
+    setBlankBalanceRows(payload.blankBalanceRows || 0);
     setPage(payload.page);
     setVersions(payload.versions || []);
   }
@@ -425,9 +428,15 @@ export default function ImportClient({ canManage, initialBatchId = null }) {
               <div className="review-filters">
                 <button type="button" className={filter === "all" ? "active" : ""} onClick={() => loadBatch(batch.id, 1, "all")} disabled={busy}>All rows</button>
                 <button type="button" className={filter === "invalid" ? "active" : ""} onClick={() => loadBatch(batch.id, 1, "invalid")} disabled={busy}>Needs attention ({batch.invalidRows})</button>
+                {batch.status === "preview" && (blankBalanceRows > 0 || filter === "no-balance") && <button type="button" className={filter === "no-balance" ? "active" : ""} onClick={() => loadBatch(batch.id, 1, "no-balance")} disabled={busy}>No fee balance ({blankBalanceRows})</button>}
               </div>
               <span className="preview-note">Compare each row with current records. Accept all, reject, or select fields; only accepted values are committed. Blank cells keep the current details.</span>
             </div>
+            {batch.status === "preview" && blankBalanceRows > 0 && (
+              <p className="review-balance-warning" role="status">
+                {blankBalanceRows === 1 ? "1 new student has" : `${blankBalanceRows} new students have`} no fee balance. If imported, they are saved as owing 0 and show as CLEARED. Enter a balance for anyone who owes fees.
+              </p>
+            )}
             <div className="review-bulk-actions">
               {canManage && <button type="button" onClick={() => chooseVisibleRows("accepted")} disabled={busy || batch.status !== "preview"}>Accept visible valid rows</button>}
               {canManage && <button type="button" onClick={() => chooseVisibleRows("rejected")} disabled={busy || batch.status !== "preview"}>Reject visible valid rows</button>}
@@ -445,7 +454,7 @@ export default function ImportClient({ canManage, initialBatchId = null }) {
 
             {rows.length === 0 ? (
               <p className="empty-inline" style={{ padding: "0 25px 12px" }}>
-                {filter === "invalid" ? "No rows need attention." : "This import has no rows."}
+                {filter === "invalid" ? "No rows need attention." : filter === "no-balance" ? "Every new student has a fee balance." : "This import has no rows."}
               </p>
             ) : (
               <div className="review-table-wrap">
@@ -497,6 +506,7 @@ export default function ImportClient({ canManage, initialBatchId = null }) {
                           <td>
                             <span className={`review-status ${row.diffType.toLowerCase()}`}>{row.diffType}</span>
                             {row.errors.length > 0 && <div className="review-errors">{row.errors.join(", ")}</div>}
+                            {!locked && savesZeroBalance(row, draft, decision) && <div className="review-errors">No fee balance: will show as CLEARED</div>}
                           </td>
                           <td>
                             <div className="review-row-decisions">

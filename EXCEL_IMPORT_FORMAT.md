@@ -50,7 +50,7 @@ The importer also recognizes these headings. Capital letters, spaces, and punctu
 - Leading and trailing spaces in cell values are removed.
 - Student account numbers must be unique within the file and school. A student who already exists is matched by this number, never duplicated.
 - For a student who already exists, a blank cell or a column that is not matched keeps the saved detail. To clear a detail, edit the student.
-- A new student with a blank fee balance is recorded as owing nothing, which counts as cleared.
+- A new student with a blank fee balance is recorded as owing nothing, which counts as cleared. The review screen warns about these rows and can list them.
 - In Excel, format student account numbers and phone numbers as text so leading zeros are kept.
 - The importer previews all rows first and imports only valid rows when confirmed.
 - Sirius assigns its internal student identifier independently of the imported student account number.

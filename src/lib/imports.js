@@ -421,13 +421,27 @@ export async function saveImportMappingTemplate(schoolId, name, mapping, created
   );
 }
 
+const importRowsWithStudents = `import_rows ir
+       LEFT JOIN students s ON s.school_id = ir.school_id
+                            AND s.student_account_no = ir.student_account_no
+      WHERE ir.batch_id = ? AND ir.school_id = ?`;
+// A new student with no fee balance is saved as owing nothing, so is CLEARED.
+const newWithoutBalance = `AND ir.status = 'valid' AND s.id IS NULL
+        AND TRIM(COALESCE(JSON_UNQUOTE(JSON_EXTRACT(ir.extracted, '$.fee_balance')), '')) = ''`;
+const rowFilters = { invalid: "AND ir.status = 'invalid'", "no-balance": newWithoutBalance };
+
 export async function listImportRows(batchId, schoolId, { page = 1, pageSize = defaultPageSize, filter = "all" } = {}) {
   const size = Math.min(Math.max(Number(pageSize) || defaultPageSize, 1), maxPageSize);
-  const statusFilter = filter === "invalid" ? "AND status = 'invalid'" : "";
+  const rowFilter = Object.hasOwn(rowFilters, filter || "") ? rowFilters[filter] : "";
 
   const [[counts]] = await queryTenant(
     schoolId,
-    `SELECT COUNT(*) AS total FROM import_rows WHERE batch_id = ? AND school_id = ? ${statusFilter}`,
+    `SELECT COUNT(*) AS total FROM ${importRowsWithStudents} ${rowFilter}`,
+    [batchId, schoolId],
+  );
+  const [[blankBalances]] = await queryTenant(
+    schoolId,
+    `SELECT COUNT(*) AS total FROM ${importRowsWithStudents} ${newWithoutBalance}`,
     [batchId, schoolId],
   );
   // Clamp to the last page: fixing rows shrinks the filtered list underneath the reviewer.
@@ -443,15 +457,12 @@ export async function listImportRows(batchId, schoolId, { page = 1, pageSize = d
             s.photo_url AS existing_photo_url,
             s.parent_name AS existing_parent_name, s.parent_phone AS existing_parent_phone,
             s.fee_balance AS existing_fee_balance
-       FROM import_rows ir
-       LEFT JOIN students s ON s.school_id = ir.school_id
-                            AND s.student_account_no = ir.student_account_no
-      WHERE ir.batch_id = ? AND ir.school_id = ? ${statusFilter.replaceAll("status", "ir.status")}
+       FROM ${importRowsWithStudents} ${rowFilter}
      ORDER BY \`row_number\` LIMIT ? OFFSET ?`,
     [batchId, schoolId, size, (current - 1) * size],
   );
 
-  return { page: current, pageSize: size, total: counts.total, rows: rows.map(shapeImportRow) };
+  return { page: current, pageSize: size, total: counts.total, blankBalanceRows: blankBalances.total, rows: rows.map(shapeImportRow) };
 }
 
 /**

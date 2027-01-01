@@ -1324,3 +1324,5 @@ Phase 2: shared renderer + zod schema + Jipra Classic preset + live preview
   in step with the importer.
 - Blank or unmapped import cells no longer erase an existing student's details;
   staff clear a detail by editing the student.
+- Import review warns about new students with no fee balance (saved as owing 0,
+  so CLEARED), counts them across the batch, and can filter to them.

@@ -67,7 +67,7 @@ export default function DocumentationPage() {
                 </table>
               </div>
               <p>A row is skipped during import if <code>student_account_no</code>, <code>first_name</code>, or <code>last_name</code> is missing. Each student account number may appear only once in the file. A student who already exists is matched by this number, never duplicated, and only changes you accept are saved.</p>
-              <p>For an existing student, a blank cell or a column that is not matched keeps the saved detail. To clear a detail, edit the student. A new student with a blank fee balance is recorded as owing nothing, which counts as cleared. In Excel, format account and phone numbers as text so leading zeros are kept.</p>
+              <p>For an existing student, a blank cell or a column that is not matched keeps the saved detail. To clear a detail, edit the student. A new student with a blank fee balance is recorded as owing nothing, which counts as cleared; the review screen warns about these rows. In Excel, format account and phone numbers as text so leading zeros are kept.</p>
               <p>Sirius also recognizes these column headings. Capital letters, spaces, and punctuation do not matter.</p>
               <div className="docs-table-wrap">
                 <table className="docs-table">
