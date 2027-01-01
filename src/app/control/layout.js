@@ -16,7 +16,7 @@ import { canOpenPath, controlCan } from "@/lib/control/permissions";
 import { ControlAccessProvider } from "@/components/control/ControlAccess";
 import {
   Shield, ShieldOff, LayoutDashboard, School, CreditCard, Users, ScrollText,
-  Settings, LogOut, Loader2, Monitor, Sun, Moon, Contrast, Menu, X,
+  Settings, LogOut, Loader2, Monitor, Sun, Moon, Contrast, Menu, X, Database,
 } from "@/components/control/icons";
 
 const NAV_GROUPS = [
@@ -38,6 +38,7 @@ const NAV_GROUPS = [
       { href: "/control/sessions", label: "Sessions", icon: Monitor },
       { href: "/control/audit", label: "Audit Log", icon: ScrollText },
       { href: "/control/settings", label: "Platform Settings", icon: Settings },
+      { href: "/control/sql", label: "SQL", icon: Database },
     ],
   },
 ];

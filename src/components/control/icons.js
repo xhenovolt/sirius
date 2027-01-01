@@ -74,3 +74,6 @@ export const Smartphone = ({ className }) => (
 export const CheckCircle2 = ({ className }) => (
   <svg {...base} className={className}><circle cx="12" cy="12" r="9" /><path d="M8.5 12.5l2.5 2.5 4.5-5" /></svg>
 );
+export const Database = ({ className }) => (
+  <svg {...base} className={className}><ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5" /><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /></svg>
+);

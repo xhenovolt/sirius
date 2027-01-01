@@ -56,6 +56,10 @@ export const CONTROL_AREAS = [
   { key: 'settings', label: 'Platform Settings', group: 'Access & security', pages: ['/control/settings'],
     description: 'Platform-wide rules: free-trial thresholds and maintenance mode.',
     actions: { view: 'See platform settings', edit: 'Change platform settings' } },
+
+  { key: 'sql', label: 'SQL', group: 'Access & security', pages: ['/control/sql'],
+    description: 'Run SQL directly on the live database.',
+    actions: { view: 'Open the SQL page', run: 'Run SQL on the live database' } },
 ];
 
 /** Every permission, `<area>.<action>` → description. */
@@ -66,7 +70,7 @@ export const CONTROL_PERMISSIONS = Object.fromEntries(
 export const ALL_PERMISSIONS = Object.keys(CONTROL_PERMISSIONS);
 
 /** Permissions no one but a super admin may hold — destructive or platform-wide. */
-export const SUPER_ADMIN_ONLY = ['schools.hard_delete'];
+export const SUPER_ADMIN_ONLY = ['schools.hard_delete', 'sql.view', 'sql.run'];
 
 /** Permission names from before per-area permissions, still accepted by controlCan. */
 const LEGACY = {
@@ -119,7 +123,7 @@ const ROLE_DEFAULTS = {
  * these: the data cannot be filtered to their schools, so they would see the
  * whole platform.
  */
-export const PLATFORM_WIDE_AREAS = ['dashboard', 'plans', 'operators', 'audit', 'settings'];
+export const PLATFORM_WIDE_AREAS = ['dashboard', 'plans', 'operators', 'audit', 'settings', 'sql'];
 const dropPlatformWide = (list) => list.filter((p) => !PLATFORM_WIDE_AREAS.includes(p.split('.')[0]));
 
 /** Only known permission names, de-duplicated, never super-admin-only ones. */
