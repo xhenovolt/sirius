@@ -1277,3 +1277,15 @@ Phase 2: shared renderer + zod schema + Jipra Classic preset + live preview
   affects the existing pinned 16.3.4 version; neither newly-added export
   dependency appears in the audit findings. No broad dependency upgrades were
   applied as part of this feature.
+
+## 2027-01-01 — Import fixes, school suspension, and login throttling
+
+- CSV imports parse correctly and keep cells as text; student type survives
+  import review and appears in version downloads.
+- Suspended and archived schools lose existing sessions and cannot sign in
+  until reactivated.
+- School sign-in locks an email after 5 failed attempts for 30 seconds,
+  doubling with each further failure up to 15 minutes. A successful sign-in or
+  a password reset clears the count; failures are forgotten after an hour.
+- Apply migration `017_login_throttles.sql` when deploying. Until it is
+  applied, sign-in works without throttling and logs a reminder.

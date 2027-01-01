@@ -2,8 +2,10 @@ import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 
 const calls = [];
+const clearedEmails = [];
 const target = {
   id: 9,
+  email: "staff@example.test",
   status: "active",
   deleted_at: null,
   role_slug: "operator",
@@ -42,6 +44,14 @@ mock.module("./dbTenant.js", {
           return [{ affectedRows: 1 }];
         },
       });
+    },
+  },
+});
+
+mock.module("./loginThrottle.js", {
+  exports: {
+    async clearLoginAttempts(email) {
+      clearedEmails.push(email);
     },
   },
 });
@@ -139,4 +149,15 @@ test("deleting a user physically removes the account within its tenant", async (
   assert.deepEqual(deletion.params, [9, "school-a"]);
   assert.equal(calls.some(({ sql }) => /UPDATE users SET deleted_at/i.test(sql)), false);
   assert.equal(calls.some(({ sql }) => /UPDATE sessions SET is_active = 0/i.test(sql)), false);
+});
+
+test("only a password reset lifts a user's sign-in lock", async () => {
+  const act = (action, values) => performSchoolUserAction({
+    schoolId: "school-a", actorId: 7, actorIsSuperAdmin: true, userId: 9, action, values,
+  });
+  clearedEmails.length = 0;
+  await act("logout", {});
+  assert.deepEqual(clearedEmails, []);
+  assert.deepEqual(await act("reset_password", { password: "secret9" }), { ok: true });
+  assert.deepEqual(clearedEmails, ["staff@example.test"]);
 });

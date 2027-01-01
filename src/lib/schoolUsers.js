@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { queryTenant, withTenantTransaction } from "./dbTenant.js";
+import { clearLoginAttempts } from "./loginThrottle.js";
 import { normalizeUgandaPhone } from "./passwordResetIdentity.js";
 import { assertSchoolPassword } from "./schoolPassword.js";
 
@@ -96,8 +97,9 @@ export async function performSchoolUserAction({
   const passwordHash = action === "reset_password"
     ? await bcrypt.hash(String(values.password), 12)
     : null;
+  let passwordResetEmail = null;
 
-  return withTenantTransaction(schoolId, async (scoped) => {
+  const result = await withTenantTransaction(schoolId, async (scoped) => {
     const [schoolRows] = await scoped.query(
       "SELECT school_id FROM schools WHERE school_id = ? FOR UPDATE",
       [schoolId],
@@ -105,7 +107,7 @@ export async function performSchoolUserAction({
     if (!schoolRows.length) return { ok: false, status: 404, reason: "School not found." };
 
     const [targetRows] = await scoped.query(
-      `SELECT u.id, u.status, u.deleted_at,
+      `SELECT u.id, u.status, u.deleted_at, u.email,
                 COALESCE((
                   SELECT r.slug
                     FROM user_roles ur
@@ -220,6 +222,7 @@ export async function performSchoolUserAction({
         "UPDATE users SET password_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND school_id = ?",
         [passwordHash, targetId, schoolId],
       );
+      passwordResetEmail = target.email;
       await endUserSessions(scoped, targetId, schoolId);
     } else if (action === "disable") {
       await scoped.query(
@@ -243,6 +246,9 @@ export async function performSchoolUserAction({
 
     return { ok: true };
   });
+  // The new password must work at once, even if the old one had been locked out.
+  if (passwordResetEmail) await clearLoginAttempts(passwordResetEmail);
+  return result;
 }
 
 export async function listSchoolUsers(schoolId) {

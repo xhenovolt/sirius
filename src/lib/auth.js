@@ -7,6 +7,7 @@ import { recordAuditLog } from "./audit.js";
 import { assignRole, createSchoolWithSuperAdmin, findRoleId, superAdminSlug } from "./tenancy.js";
 import { checkCapacity } from "./entitlements.js";
 import { getLoginFailureReason, SchoolAccessError } from "./loginFailure.js";
+import { clearLoginAttempts, reserveLoginAttempt } from "./loginThrottle.js";
 import { assertSchoolPassword } from "./schoolPassword.js";
 import { hasSchoolPermission } from "./schoolPermissions.js";
 export { hasSchoolPermission };
@@ -216,6 +217,10 @@ export async function authenticate(email, password, request) {
     [normalizedEmail],
   );
   const user = rows[0];
+  // Keyed on the stored address, so spelling variants the database treats as
+  // equal share one count.
+  const throttleEmail = user?.email || normalizedEmail;
+  await reserveLoginAttempt(throttleEmail);
   if (!user) {
     console.warn("School sign-in rejected", { reason: "account_not_found" });
     return null;
@@ -231,9 +236,13 @@ export async function authenticate(email, password, request) {
       entityId: String(user.id),
       details: { reason: failureReason },
     });
-    if (failureReason.startsWith("school_")) throw new SchoolAccessError(failureReason);
+    if (failureReason.startsWith("school_")) {
+      await clearLoginAttempts(throttleEmail);
+      throw new SchoolAccessError(failureReason);
+    }
     return null;
   }
+  await clearLoginAttempts(throttleEmail);
 
   const token = newSessionToken();
   const expiresAt = await insertSession(user.id, user.school_id, token, request);
@@ -337,7 +346,7 @@ async function findPasswordResetUser(value, phone) {
   const db = getDb();
   if (value.includes("@")) {
     const [rows] = await db.query(
-      "SELECT id, phone, school_id FROM users WHERE email = ? AND status = 'active' AND deleted_at IS NULL LIMIT 2",
+      "SELECT id, email, phone, school_id FROM users WHERE email = ? AND status = 'active' AND deleted_at IS NULL LIMIT 2",
       [value],
     );
     return uniquePasswordResetUser(rows);
@@ -346,7 +355,7 @@ async function findPasswordResetUser(value, phone) {
   const phoneValues = passwordResetPhoneLookupValues(phone || value);
   if (!phoneValues.length) return null;
   const [rows] = await db.query(
-    `SELECT id, phone, school_id
+    `SELECT id, email, phone, school_id
        FROM users
       WHERE REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '(', ''), ')', ''), '+', ''), '.', '') IN (?, ?)
         AND status = 'active' AND deleted_at IS NULL
@@ -442,7 +451,7 @@ export async function resetPassword(identifier, code, password) {
   const user = await findPasswordResetUser(value, phone);
   if (!user) return false;
   const passwordHash = await bcrypt.hash(password, 12);
-  return withTenantTransaction(user.school_id, async (scoped) => {
+  const changed = await withTenantTransaction(user.school_id, async (scoped) => {
     const [activeUsers] = await scoped.query(
       "SELECT id FROM users WHERE id = ? AND school_id = ? AND status = 'active' AND deleted_at IS NULL FOR UPDATE",
       [user.id, user.school_id],
@@ -473,4 +482,6 @@ export async function resetPassword(identifier, code, password) {
     await scoped.query("DELETE FROM sessions WHERE user_id = ? AND school_id = ?", [user.id, user.school_id]);
     return true;
   });
+  if (changed) await clearLoginAttempts(user.email);
+  return changed;
 }
