@@ -1310,3 +1310,5 @@ Phase 2: shared renderer + zod schema + Jipra Classic preset + live preview
 - School logos are stored per school (`sirius/schools/<school_id>/logo`).
   Logos uploaded earlier all point at the shared `default-logo` file, which
   holds whichever logo was uploaded last; those schools must upload again.
+- Student photo uploads confirm the student belongs to the signed-in school
+  before anything is sent to Cloudinary.
