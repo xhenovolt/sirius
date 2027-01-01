@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import ExcelJS from "exceljs";
 import {
   ImportError,
   listImportBatches,
@@ -8,32 +7,11 @@ import {
   stageImport,
 } from "@/lib/imports";
 import { suggestColumnMapping, validateColumnMapping } from "@/lib/importMapping";
+import { parseSpreadsheet } from "@/lib/spreadsheet";
 import { requireSchoolPermission } from "@/lib/auth";
 import { recordAuditLog } from "@/lib/audit";
 
 export const runtime = "nodejs";
-
-async function parseSpreadsheet(buffer, fileName) {
-  const workbook = new ExcelJS.Workbook();
-  if (/\.csv$/i.test(fileName)) await workbook.csv.load(buffer);
-  else await workbook.xlsx.load(buffer);
-  const worksheet = workbook.worksheets[0];
-  if (!worksheet) return { headers: [], rows: [] };
-  const seenHeaders = new Map();
-  const headers = worksheet.getRow(1).values.slice(1).map((header, index) => {
-    const base = String(header || "").trim() || `Column ${index + 1}`;
-    const count = (seenHeaders.get(base) || 0) + 1;
-    seenHeaders.set(base, count);
-    return count === 1 ? base : `${base} (${count})`;
-  });
-  const rows = [];
-  worksheet.eachRow((row, rowNumber) => {
-    if (rowNumber === 1) return;
-    const values = row.values.slice(1);
-    if (values.some((value) => value !== null && value !== undefined && String(value).trim() !== "")) rows.push(Object.fromEntries(headers.map((header, index) => [header, values[index] ?? ""])));
-  });
-  return { headers, rows };
-}
 
 export async function GET() {
   const session = await requireSchoolPermission("imports.view");

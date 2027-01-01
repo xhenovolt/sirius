@@ -10,9 +10,11 @@ const columns = [
   "gender",
   "class_name",
   "stream",
+  "student_type",
   "photo_url",
   "parent_name",
   "parent_phone",
+  "fee_balance",
 ];
 
 function safeFileName(value) {

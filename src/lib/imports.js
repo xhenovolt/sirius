@@ -95,6 +95,16 @@ export function normalizeRow(row, mapping) {
   return normalized;
 }
 
+/** Applies a reviewed edit to a staged row; fields the edit does not mention keep their staged value. */
+export function mergeRowUpdate(staged, update) {
+  const previous = normalizeRow(staged || {});
+  const edited = normalizeRow(update);
+  return Object.fromEntries(Object.keys(fieldAliases).map((field) => [
+    field,
+    fieldAliases[field].some((alias) => Object.hasOwn(update, alias)) ? edited[field] : previous[field],
+  ]));
+}
+
 /** Returns the validation messages for one staged row. */
 export function validateRow(extracted, duplicateAccountNumbers = new Set()) {
   const errors = requiredFields
@@ -491,16 +501,19 @@ export async function updateImportRows(batchId, schoolId, updates, createdBy = n
     if (batch.status === "completed") throw new ImportError("This import has already been committed.", 409);
 
     const [stagedRows] = await scoped.query(
-      "SELECT id, review_decisions FROM import_rows WHERE batch_id = ? AND school_id = ? AND status IN ('pending', 'valid', 'invalid')",
+      "SELECT id, extracted, review_decisions FROM import_rows WHERE batch_id = ? AND school_id = ? AND status IN ('pending', 'valid', 'invalid')",
       [batchId, schoolId],
     );
-    const editable = new Map(stagedRows.map((row) => [Number(row.id), fromJson(row.review_decisions) || {}]));
+    const editable = new Map(stagedRows.map((row) => [Number(row.id), {
+      extracted: fromJson(row.extracted) || {},
+      decisions: fromJson(row.review_decisions) || {},
+    }]));
 
     for (const update of updates) {
       const id = Number(update?.id);
       if (!Number.isInteger(id) || !editable.has(id)) throw new ImportError("A reviewed row is no longer part of this import. Reload the page and try again.", 409);
-      const data = normalizeRow(update);
-      const previousDecision = editable.get(id);
+      const { extracted, decisions: previousDecision } = editable.get(id);
+      const data = mergeRowUpdate(extracted, update);
       const acceptedFields = Object.hasOwn(update, "acceptedFields")
         ? update.acceptedFields
         : previousDecision.acceptedFields || [];

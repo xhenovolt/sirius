@@ -10,6 +10,7 @@ const editableFields = [
   { key: "gender", label: "Gender" },
   { key: "class_name", label: "Class" },
   { key: "stream", label: "Stream" },
+  { key: "student_type", label: "Type (DAY/BOARDING)" },
   { key: "photo_url", label: "Photo URL", wide: true },
   { key: "parent_name", label: "Parent name" },
   { key: "parent_phone", label: "Parent phone" },

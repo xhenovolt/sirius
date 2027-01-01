@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { acceptedStudentChanges, normalizeRow, shapeImportRow, validateRow } from "./imports.js";
+import { acceptedStudentChanges, mergeRowUpdate, normalizeRow, shapeImportRow, validateRow } from "./imports.js";
 
 test("normalizeRow maps spreadsheet column names onto student fields", () => {
   const row = normalizeRow({
@@ -159,4 +159,14 @@ test("accepting one name change does not overwrite the rejected name in the full
   );
 
   assert.deepEqual(changes, { first_name: "Amira", full_name: "Amira Njoroge" });
+});
+
+test("a review edit keeps staged fields it does not mention, but can still clear them", () => {
+  const staged = normalizeRow({ student_account_no: "A-1", first_name: "Amina", last_name: "N", stdtype: "day" });
+  const kept = mergeRowUpdate(staged, { id: 1, first_name: "Aminah", rowDecision: "accepted" });
+  assert.equal(kept.student_type, "DAY");
+  assert.equal(kept.first_name, "Aminah");
+  assert.equal(kept.last_name, "N");
+  assert.equal(mergeRowUpdate(staged, { student_type: "boarding" }).student_type, "BOARDING");
+  assert.equal(mergeRowUpdate(staged, { student_type: "" }).student_type, "");
 });
