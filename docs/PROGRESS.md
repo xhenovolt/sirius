@@ -1319,3 +1319,6 @@ Phase 2: shared renderer + zod schema + Jipra Classic preset + live preview
   `npm audit` reports no known vulnerabilities. ExcelJS has no fixed release,
   so `overrides` in `package.json` raise its `unzipper` and `uuid`, and
   `serverExternalPackages` keeps it out of the bundle.
+- Corrected the import guides (`EXCEL_IMPORT_FORMAT.md` and `/documentation`) and
+  `example-students.csv`; `importGuide.test.js` keeps their columns and headings
+  in step with the importer.
