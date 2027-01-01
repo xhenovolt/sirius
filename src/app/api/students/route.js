@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createStudent, searchStudents, StudentInputError } from "@/lib/students";
 import { requireSchoolPermission } from "@/lib/auth";
+import { maintenanceBlock } from "@/lib/maintenance";
 
 export async function GET(request) {
   const session = await requireSchoolPermission("students.view");
@@ -19,6 +20,8 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  const blocked = await maintenanceBlock();
+  if (blocked) return blocked;
   const session = await requireSchoolPermission("students.manage");
   if (!session) return NextResponse.json({ error: "Permission to manage student records is required." }, { status: 403 });
 

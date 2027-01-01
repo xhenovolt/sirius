@@ -10,6 +10,7 @@ import { suggestColumnMapping, validateColumnMapping } from "@/lib/importMapping
 import { parseSpreadsheet } from "@/lib/spreadsheet";
 import { requireSchoolPermission } from "@/lib/auth";
 import { recordAuditLog } from "@/lib/audit";
+import { maintenanceBlock } from "@/lib/maintenance";
 
 export const runtime = "nodejs";
 
@@ -34,6 +35,8 @@ export async function GET() {
  * /api/imports/[batchId].
  */
 export async function POST(request) {
+  const blocked = await maintenanceBlock();
+  if (blocked) return blocked;
   const session = await requireSchoolPermission("imports.manage");
   if (!session) return NextResponse.json({ error: "Permission to manage imports is required." }, { status: 403 });
 

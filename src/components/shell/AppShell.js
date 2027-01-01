@@ -56,7 +56,7 @@ function NavEntries({ nav, pathname, collapsed, openGroups, onToggleGroup, onNav
   );
 }
 
-export default function AppShell({ nav, schoolName, user, children }) {
+export default function AppShell({ nav, schoolName, user, notice, children }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -175,6 +175,12 @@ export default function AppShell({ nav, schoolName, user, children }) {
           </nav>
           <AccountMenu user={user} />
         </header>
+        {notice && (
+          <div className={`shell-notice${notice.readOnly ? " read-only" : ""}`} role="status">
+            <strong>{notice.readOnly ? "Read-only mode" : "Notice"}</strong>
+            <span>{notice.message}{notice.readOnly ? " You can view records, but changes are turned off." : ""}</span>
+          </div>
+        )}
         <div className="shell-content" id="main-content">{children}</div>
       </div>
     </div>

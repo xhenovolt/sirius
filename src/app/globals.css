@@ -179,6 +179,8 @@ a.shell-link { text-decoration: none; }
 .shell-crumbs a:hover { color: var(--blue); }
 .shell-crumbs [aria-current="page"] { overflow: hidden; color: var(--foreground); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
 .shell-crumb-sep { color: #b9c5c0; }
+.shell-notice { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 10px clamp(16px, 3vw, 32px); border-bottom: 1px solid #cfdcf8; background: #eef3fe; color: #24468f; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.shell-notice.read-only { border-color: #f0d9a8; background: #fdf5e2; color: #74500b; }
 .shell-content { flex: 1; min-width: 0; }
 .shell-drawer-root { position: fixed; z-index: 60; inset: 0; }
 .shell-drawer-overlay { position: absolute; inset: 0; background: rgba(10, 24, 19, .48); }
@@ -238,7 +240,7 @@ a.shell-link { text-decoration: none; }
 .student-name a:hover { text-decoration-color: currentColor; }
 
 @media print {
-  .shell-sidebar, .shell-topbar, .shell-skip, .shell-drawer-root { display: none !important; }
+  .shell-sidebar, .shell-topbar, .shell-notice, .shell-skip, .shell-drawer-root { display: none !important; }
   .shell { display: block; min-height: 0; }
   .shell-content .dashboard { padding: 0; max-width: none; }
 }

@@ -62,9 +62,13 @@ export async function setSchoolPasswordPolicy(policy) {
 
 let cache = null;
 
-/** Current maintenance state (30s cache — safe default 'off' on any error). */
-export async function getMaintenance() {
-  if (cache && cache.exp > Date.now()) return cache.v;
+/**
+ * Current maintenance state (30s cache — safe default 'off' on any error).
+ * `fresh` skips the cache; each server instance keeps its own, so only a fresh
+ * read sees a change made elsewhere at once.
+ */
+export async function getMaintenance({ fresh = false } = {}) {
+  if (!fresh && cache && cache.exp > Date.now()) return cache.v;
   let v = { mode: 'off', message: '' };
   try {
     const raw = await getSetting('maintenance');

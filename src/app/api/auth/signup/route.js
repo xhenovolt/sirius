@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import { signUpSchool } from "@/lib/auth";
 import { recordAuditLog } from "@/lib/audit";
+import { maintenanceBlock } from "@/lib/maintenance";
 
 export async function POST(request) {
+  const blocked = await maintenanceBlock();
+  if (blocked) return blocked;
   try {
     const { schoolName, email, password, displayName, phone } = await request.json();
     if (!schoolName?.trim() || !displayName || !email || !phone || typeof password !== "string" || !password) return NextResponse.json({ error: "School name, your name, email, phone, and password are required." }, { status: 400 });

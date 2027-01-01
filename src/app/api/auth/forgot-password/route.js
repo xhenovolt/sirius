@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import { requestPasswordReset, resetPassword } from "@/lib/auth";
 import { recordAuditLog } from "@/lib/audit";
+import { maintenanceBlock } from "@/lib/maintenance";
 
 export async function POST(request) {
+  const blocked = await maintenanceBlock();
+  if (blocked) return blocked;
   try {
     const body = await request.json();
     if (body.action === "request") {

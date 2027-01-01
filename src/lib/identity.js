@@ -74,7 +74,8 @@ export async function issueIdentity(studentId, { schoolId } = {}) {
   return identity;
 }
 
-export async function issueIdentitiesForStudents(schoolId, studentIds) {
+/** With `existingOnly`, returns already issued codes and creates none. */
+export async function issueIdentitiesForStudents(schoolId, studentIds, { existingOnly = false } = {}) {
   assertTenantId(schoolId);
   const ids = [...new Set(studentIds.map(Number).filter((id) => Number.isSafeInteger(id) && id > 0))];
   if (ids.length === 0) return {};
@@ -98,7 +99,7 @@ export async function issueIdentitiesForStudents(schoolId, studentIds) {
       identity,
     ]));
     const missingIds = ids.filter((id) => !identities[String(id)]);
-    if (missingIds.length === 0) return identities;
+    if (missingIds.length === 0 || existingOnly) return identities;
 
     const capacity = await getLimitState(schoolId, "cards");
     const canCreate = capacity.limit === null || capacity.used === null

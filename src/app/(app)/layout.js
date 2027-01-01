@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { getSchoolSettings } from "@/lib/students";
+import { getMaintenanceNotice } from "@/lib/maintenance";
 import AppShell from "@/components/shell/AppShell";
 import { filterNav } from "@/components/shell/nav";
 
@@ -16,8 +17,10 @@ export default async function AppLayout({ children }) {
   } catch {
     // The shell must render even when the school lookup fails; pages surface their own errors.
   }
+  const notice = await getMaintenanceNotice();
   return (
     <AppShell
+      notice={notice}
       nav={filterNav(session)}
       schoolName={schoolName}
       user={{ displayName: session.displayName, email: session.email, isSchoolAdmin: session.isSchoolAdmin }}

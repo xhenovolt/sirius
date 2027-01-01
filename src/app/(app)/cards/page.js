@@ -6,7 +6,7 @@ import { buildScanUrl, getAppBaseUrl, issueIdentitiesForStudents } from "@/lib/i
 import { listCardTemplates } from "@/lib/cardTemplates";
 import AccessDenied from "@/components/shell/AccessDenied";
 import PageHeader from "@/components/shell/PageHeader";
-import { getAppBaseUrlSetting } from "@/lib/control/platform-settings";
+import { getAppBaseUrlSetting, getMaintenance, isReadOnly } from "@/lib/control/platform-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +38,7 @@ export default async function CardsPage() {
   let school = null;
   let templates = [];
   let cardLimitReached = false;
+  let readOnly = false;
   let preparationHint = "";
   let failingStep = "public_app_base_url_setting";
   let appBaseUrl;
@@ -51,7 +52,13 @@ export default async function CardsPage() {
       cardStep("card_templates_query", listCardTemplates(session.school_id)),
     ]);
     failingStep = "qr_identity_issuance";
-    const identities = await issueIdentitiesForStudents(session.school_id, students.map((student) => student.id));
+    // Opening this page issues missing QR codes, which is a write.
+    readOnly = isReadOnly((await getMaintenance({ fresh: true })).mode);
+    const identities = await issueIdentitiesForStudents(
+      session.school_id,
+      students.map((student) => student.id),
+      { existingOnly: readOnly },
+    );
     failingStep = "verification_url_build";
     const studentsWithCards = [];
     for (const student of students) {
@@ -64,7 +71,7 @@ export default async function CardsPage() {
     }
     cardLimitReached = studentsWithCards.length < students.length;
     students = studentsWithCards;
-    return renderCardsPage({ students, school, cardLimitReached, preparationHint, templates });
+    return renderCardsPage({ students, school, cardLimitReached, readOnly, preparationHint, templates });
   } catch (error) {
     const detail = error instanceof Error ? error : new Error(String(error));
     console.error("Card preparation failed", {
@@ -79,14 +86,15 @@ export default async function CardsPage() {
   return renderCardsPage({ students, school, cardLimitReached, preparationHint, templates: [] });
 }
 
-function renderCardsPage({ students, school, cardLimitReached, preparationHint, templates }) {
+function renderCardsPage({ students, school, cardLimitReached, readOnly = false, preparationHint, templates }) {
   return (
     <main className="dashboard cards-page">
       <PageHeader eyebrow="Card production" title="Generate cards" intro="Choose a clearance card type, review the matching students, then print." />
       {preparationHint
         ? <div className="empty-state"><strong>Unable to prepare student cards.</strong><p>{preparationHint}</p></div>
         : <>
-          {cardLimitReached && students.length > 0 && <div className="import-message">Card capacity reached. Showing cards already issued and any new cards within your remaining limit.</div>}
+          {cardLimitReached && readOnly && <div className="import-message">Sirius is read-only during maintenance. Showing only students whose QR codes were already issued.</div>}
+          {cardLimitReached && !readOnly && students.length > 0 && <div className="import-message">Card capacity reached. Showing cards already issued and any new cards within your remaining limit.</div>}
           <CardProductionClient students={students} school={school} templates={templates} />
         </>}
     </main>

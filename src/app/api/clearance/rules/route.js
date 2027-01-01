@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireSchoolPermission } from "@/lib/auth";
 import { queryTenant } from "@/lib/dbTenant";
 import { recordAuditLog } from "@/lib/audit";
+import { maintenanceBlock } from "@/lib/maintenance";
 
 function isDate(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -37,6 +38,8 @@ export async function GET() {
 }
 
 export async function POST(request) {
+  const blocked = await maintenanceBlock();
+  if (blocked) return blocked;
   const admin = await requireSchoolPermission("clearance.manage");
   if (!admin) return NextResponse.json({ error: "Permission to manage clearance rules is required." }, { status: 403 });
   const body = await readBody(request);
@@ -84,6 +87,8 @@ export async function POST(request) {
 }
 
 export async function DELETE(request) {
+  const blocked = await maintenanceBlock();
+  if (blocked) return blocked;
   const admin = await requireSchoolPermission("clearance.manage");
   if (!admin) return NextResponse.json({ error: "Permission to manage clearance rules is required." }, { status: 403 });
   const body = await readBody(request);

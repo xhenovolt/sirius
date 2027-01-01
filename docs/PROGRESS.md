@@ -1289,3 +1289,8 @@ Phase 2: shared renderer + zod schema + Jipra Classic preset + live preview
   a password reset clears the count; failures are forgotten after an hour.
 - Apply migration `017_login_throttles.sql` when deploying. Until it is
   applied, sign-in works without throttling and logs a reminder.
+- Maintenance mode is enforced. `banner` shows the operator's notice in the
+  school workspace; `read_only` also rejects every school write with 503.
+  Sign-in, sign-out, QR verification, and their security logs keep working,
+  and the Control Center is never blocked. New school routes that change data
+  must call `maintenanceBlock()` first; a test enforces this.

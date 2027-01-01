@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { ImportError, commitImportBatch, getImportBatch, listImportRows, listImportVersions, rollbackImportBatch, updateImportRows } from "@/lib/imports";
 import { requireSchoolPermission } from "@/lib/auth";
 import { recordAuditLog } from "@/lib/audit";
+import { maintenanceBlock } from "@/lib/maintenance";
 
 export const runtime = "nodejs";
 
@@ -50,6 +51,8 @@ export async function GET(request, { params }) {
 
 /** PATCH: save corrections to staged rows, then revalidate the batch. */
 export async function PATCH(request, { params }) {
+  const blocked = await maintenanceBlock();
+  if (blocked) return blocked;
   const session = await requireSchoolPermission("imports.manage");
   if (!session) return NextResponse.json({ error: "Permission to manage imports is required." }, { status: 403 });
   const batchId = await readBatchId(params);
@@ -73,6 +76,8 @@ export async function PATCH(request, { params }) {
 
 /** POST: commit the staged batch into students. */
 export async function POST(request, { params }) {
+  const blocked = await maintenanceBlock();
+  if (blocked) return blocked;
   const session = await requireSchoolPermission("imports.manage");
   if (!session) return NextResponse.json({ error: "Permission to manage imports is required." }, { status: 403 });
   const batchId = await readBatchId(params);
@@ -96,6 +101,8 @@ export async function POST(request, { params }) {
 
 /** DELETE: roll back a completed batch if its affected students are unchanged. */
 export async function DELETE(request, { params }) {
+  const blocked = await maintenanceBlock();
+  if (blocked) return blocked;
   const session = await requireSchoolPermission("imports.manage");
   if (!session) return NextResponse.json({ error: "Permission to manage imports is required." }, { status: 403 });
   const batchId = await readBatchId(params);

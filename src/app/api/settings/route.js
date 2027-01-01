@@ -6,6 +6,7 @@ import { recordAuditLog } from "@/lib/audit";
 import { performSchoolUserAction } from "@/lib/schoolUsers";
 import { normalizeUgandaPhone } from "@/lib/passwordResetIdentity";
 import { listSchoolRoles } from "@/lib/schoolRoles";
+import { maintenanceBlock } from "@/lib/maintenance";
 
 export async function GET() {
   const admin = await requireSchoolAdmin();
@@ -21,6 +22,8 @@ export async function GET() {
 }
 
 export async function PUT(request) {
+  const blocked = await maintenanceBlock();
+  if (blocked) return blocked;
   const admin = await requireSchoolPermission("school.settings.manage");
   if (!admin) return NextResponse.json({ error: "Permission to manage school settings is required." }, { status: 403 });
   try {
@@ -36,6 +39,8 @@ export async function PUT(request) {
 }
 
 export async function PATCH(request) {
+  const blocked = await maintenanceBlock();
+  if (blocked) return blocked;
   const admin = await requireSchoolPermission("users.manage");
   if (!admin) return NextResponse.json({ error: "Permission to manage school users is required." }, { status: 403 });
   try {
@@ -65,6 +70,8 @@ export async function PATCH(request) {
 }
 
 export async function POST(request) {
+  const blocked = await maintenanceBlock();
+  if (blocked) return blocked;
   const admin = await requireSchoolPermission("users.manage");
   if (!admin) return NextResponse.json({ error: "Permission to manage school users is required." }, { status: 403 });
   try {

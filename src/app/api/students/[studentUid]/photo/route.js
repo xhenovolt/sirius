@@ -2,10 +2,13 @@ import { NextResponse } from "next/server";
 import { requireSchoolPermission } from "@/lib/auth";
 import { uploadStudentPhoto } from "@/lib/cloudinary";
 import { updateStudentPhoto } from "@/lib/students";
+import { maintenanceBlock } from "@/lib/maintenance";
 
 export const runtime = "nodejs";
 
 export async function POST(request, { params }) {
+  const blocked = await maintenanceBlock();
+  if (blocked) return blocked;
   const session = await requireSchoolPermission("students.manage");
   if (!session) return NextResponse.json({ error: "Permission to manage student records is required." }, { status: 403 });
   const { studentUid } = await params;

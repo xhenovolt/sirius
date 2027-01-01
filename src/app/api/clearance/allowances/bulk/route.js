@@ -5,6 +5,7 @@ import {
   grantBulkClearanceAllowances,
   kampalaDate,
 } from "@/lib/clearance";
+import { maintenanceBlock } from "@/lib/maintenance";
 
 function isDate(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -13,6 +14,8 @@ function isDate(value) {
 }
 
 export async function POST(request) {
+  const blocked = await maintenanceBlock();
+  if (blocked) return blocked;
   const admin = await requireSchoolPermission("clearance.manage");
   if (!admin) return NextResponse.json({ error: "Permission to manage clearance permissions is required." }, { status: 403 });
 
