@@ -35,6 +35,13 @@ export function computeClearance({
   className = null,
   currentTerm = null,
 }) {
+  // Owing nothing always clears: a temporary permission or threshold must never
+  // downgrade a paid-up student to a temporary slip.
+  const balanceCents = decimalCents(outstandingBalance(balance));
+  if (balanceCents === 0n) {
+    return { verdict: "CLEARED", reason: "No outstanding fee balance.", basis: "zero-balance" };
+  }
+
   if (allowance && !allowance.revoked_at && dateOnly(allowance.allowed_until) >= currentDate) {
     return {
       verdict: "ALLOWED",
@@ -46,7 +53,6 @@ export function computeClearance({
     };
   }
 
-  const balanceCents = decimalCents(outstandingBalance(balance));
   const applicableRule = rules.find((rule) =>
     (!rule.expires_at || dateOnly(rule.expires_at) >= currentDate)
     && (!rule.class_name || rule.class_name === className)
@@ -60,9 +66,6 @@ export function computeClearance({
       allowedUntil: applicableRule.expires_at ? dateOnly(applicableRule.expires_at) : null,
       basis: "threshold",
     };
-  }
-  if (balanceCents === 0n) {
-    return { verdict: "CLEARED", reason: "No outstanding fee balance.", basis: "zero-balance" };
   }
   return { verdict: "NOT CLEARED", reason: "Outstanding fee balance exceeds the applicable threshold.", basis: "balance" };
 }

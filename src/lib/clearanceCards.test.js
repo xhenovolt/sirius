@@ -60,14 +60,15 @@ test("card data carries the optional balance while all reads stay tenant-scoped"
   assert.ok(calls.every(({ schoolId, sql }) => schoolId === "school-8" && /school_id/i.test(sql)));
 });
 
-test("card balance display clamps negative ledger credit to zero without changing clearance computation", async () => {
+test("a ledger credit shows as zero and earns a full clearance card despite an allowance", async () => {
   calls.length = 0;
   const original = student.fee_balance;
   student.fee_balance = "-45.25";
   try {
     const cards = await getStudentsForClearanceCards("school-8");
     assert.equal(cards[0].fee_balance, "0.00");
-    assert.equal(cards[0].clearance_verdict, "ALLOWED");
+    assert.equal(cards[0].clearance_verdict, "CLEARED");
+    assert.equal(cards[0].clearance_report_type, "permanent");
   } finally {
     student.fee_balance = original;
   }

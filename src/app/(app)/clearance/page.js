@@ -21,7 +21,7 @@ export default async function ClearanceOverviewPage() {
   }
   return (
     <main className="dashboard">
-      <PageHeader eyebrow="Clearance" title="Clearance overview" intro="How students are cleared: a temporary allowance, then an active threshold, then a zero balance." />
+      <PageHeader eyebrow="Clearance" title="Clearance overview" intro="How students are cleared: a zero balance, then a temporary allowance, then an active threshold." />
       {databaseError ? <EmptyState title="Unable to load clearance data.">Please check the database connection and try again.</EmptyState> : <>
         <section className="stat-grid" aria-label="Clearance summary">
           {[{ label: "Active allowances", value: summary.activeAllowances, note: "Temporary overrides in force", tone: "mint" }, { label: "Active thresholds", value: summary.activeThresholds, note: "Automatic balance rules", tone: "blue" }, { label: "Scans (24h)", value: summary.scansLast24h, note: "Verification lookups", tone: "amber" }].map((stat) => (
@@ -44,9 +44,9 @@ export default async function ClearanceOverviewPage() {
           <div className="panel">
             <div className="panel-heading"><div><p className="eyebrow">How it works</p><h2>Clearance order</h2></div></div>
             <ol className="clearance-order">
-              <li><strong>Allowance.</strong> An active, unexpired temporary allowance always allows the student.</li>
+              <li><strong>Zero balance.</strong> A student who owes nothing is always cleared.</li>
+              <li><strong>Allowance.</strong> Otherwise, an active, unexpired temporary allowance allows the student.</li>
               <li><strong>Threshold.</strong> Otherwise, a matching active rule allows balances at or below its limit.</li>
-              <li><strong>Zero balance.</strong> Otherwise, a zero fee balance clears the student.</li>
               <li><strong>Not cleared.</strong> Anything else is not cleared.</li>
             </ol>
           </div>

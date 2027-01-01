@@ -1312,3 +1312,6 @@ Phase 2: shared renderer + zod schema + Jipra Classic preset + live preview
   holds whichever logo was uploaded last; those schools must upload again.
 - Student photo uploads confirm the student belongs to the signed-in school
   before anything is sent to Cloudinary.
+- Clearance order changed: a student who owes nothing is always CLEARED and
+  gets the full clearance card, even when an allowance or threshold applies.
+  Previously those took precedence and produced a temporary slip.

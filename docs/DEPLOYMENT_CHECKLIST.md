@@ -75,7 +75,7 @@ must not be treated as production-ready evidence.
 - [ ] Confirm public verification never exposes fee balances. New card
       templates include the optional balance component by default; confirm a
       school can remove it and print either choice. Test allowance, class/term
-      threshold, expiry, and zero-balance precedence using Africa/Kampala dates.
+      threshold, and expiry, and that a zero balance always clears, using Africa/Kampala dates.
 - [ ] Confirm signed fee credits are retained in the student ledger and fee
       history while student profile, clearance, and printed-card outstanding
       balance displays clamp below-zero amounts to zero.
