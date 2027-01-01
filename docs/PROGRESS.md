@@ -1304,3 +1304,6 @@ Phase 2: shared renderer + zod schema + Jipra Classic preset + live preview
   `schools.trial_end_date` sets its own date. 0 means no time limit. This
   applies to existing schools as soon as it is deployed. "Extend trial" in the
   Control Center sets that date for one school (1-365 more days, audited).
+- Card production covers every active student, 500 cards per page, with class,
+  stream, and name filters in the URL. QR codes are issued only for the cards
+  on the page shown. Card preview lists every active student.

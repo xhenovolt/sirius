@@ -3,6 +3,7 @@ import { getStudentsForClearanceCards } from "@/lib/clearance";
 import CardProductionClient from "./CardProductionClient";
 import { getSession, hasSchoolPermission } from "@/lib/auth";
 import { buildScanUrl, getAppBaseUrl, issueIdentitiesForStudents } from "@/lib/identity";
+import { readCardFilters, selectCardStudents } from "@/lib/cardSelection";
 import { listCardTemplates } from "@/lib/cardTemplates";
 import AccessDenied from "@/components/shell/AccessDenied";
 import PageHeader from "@/components/shell/PageHeader";
@@ -31,10 +32,12 @@ function cardPreparationHint(step, error) {
   return "Check the database connection and confirm the latest database migrations are applied.";
 }
 
-export default async function CardsPage() {
+export default async function CardsPage({ searchParams }) {
   const session = await getSession();
   if (!hasSchoolPermission(session, "cards.view")) return <AccessDenied />;
+  const filters = readCardFilters(await searchParams);
   let students = [];
+  let selection = null;
   let school = null;
   let templates = [];
   let cardLimitReached = false;
@@ -51,6 +54,9 @@ export default async function CardsPage() {
       cardStep("school_settings_query", getSchoolSettings(session.school_id)),
       cardStep("card_templates_query", listCardTemplates(session.school_id)),
     ]);
+    // Only the cards on this page need QR codes, so only they are issued one.
+    selection = selectCardStudents(students, filters);
+    students = selection.students;
     failingStep = "qr_identity_issuance";
     // Opening this page issues missing QR codes, which is a write.
     readOnly = session.subscriptionExpired || isReadOnly((await getMaintenance({ fresh: true })).mode);
@@ -71,7 +77,7 @@ export default async function CardsPage() {
     }
     cardLimitReached = studentsWithCards.length < students.length;
     students = studentsWithCards;
-    return renderCardsPage({ students, school, cardLimitReached, readOnly, preparationHint, templates });
+    return renderCardsPage({ students, selection: { ...selection, students: undefined }, filters, school, cardLimitReached, readOnly, preparationHint, templates });
   } catch (error) {
     const detail = error instanceof Error ? error : new Error(String(error));
     console.error("Card preparation failed", {
@@ -86,7 +92,7 @@ export default async function CardsPage() {
   return renderCardsPage({ students, school, cardLimitReached, preparationHint, templates: [] });
 }
 
-function renderCardsPage({ students, school, cardLimitReached, readOnly = false, preparationHint, templates }) {
+function renderCardsPage({ students, selection, filters, school, cardLimitReached, readOnly = false, preparationHint, templates }) {
   return (
     <main className="dashboard cards-page">
       <PageHeader eyebrow="Card production" title="Generate cards" intro="Choose a clearance card type, review the matching students, then print." />
@@ -94,8 +100,8 @@ function renderCardsPage({ students, school, cardLimitReached, readOnly = false,
         ? <div className="empty-state"><strong>Unable to prepare student cards.</strong><p>{preparationHint}</p></div>
         : <>
           {cardLimitReached && readOnly && <div className="import-message">Changes are turned off right now. Showing only students whose QR codes were already issued.</div>}
-          {cardLimitReached && !readOnly && students.length > 0 && <div className="import-message">Card capacity reached. Showing cards already issued and any new cards within your remaining limit.</div>}
-          <CardProductionClient students={students} school={school} templates={templates} />
+          {cardLimitReached && !readOnly && <div className="import-message">Card capacity reached. Showing cards already issued and any new cards within your remaining limit.</div>}
+          <CardProductionClient students={students} selection={selection} filters={filters} school={school} templates={templates} />
         </>}
     </main>
   );

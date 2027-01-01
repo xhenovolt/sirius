@@ -78,8 +78,7 @@ export async function getStudentsForClearanceCards(schoolId) {
          FROM students s
          JOIN schools sc ON sc.school_id = s.school_id
         WHERE s.school_id = ? AND s.status = 'active'
-        ORDER BY s.full_name ASC
-        LIMIT 500`,
+        ORDER BY s.full_name ASC, s.id ASC`,
       [schoolId],
     ),
     queryTenant(

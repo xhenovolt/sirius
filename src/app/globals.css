@@ -316,6 +316,14 @@ a.shell-link { text-decoration: none; }
 .card-production-panel { display: grid; gap: 16px; min-width: 0; }
 .card-production-template { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; max-width: 360px; color: var(--ink-muted); font-size: 10px; }
 .card-production-template select { height: 38px; padding: 0 9px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--foreground); font: inherit; font-size: 11px; }
+.card-production-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.card-production-filters label { display: grid; gap: 6px; min-width: 150px; color: var(--ink-muted); font-size: 10px; }
+.card-production-filters select, .card-production-filters input { height: 38px; padding: 0 9px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--foreground); font: inherit; font-size: 11px; }
+.card-production-filters .button, .card-production-pages .button { min-height: 38px; padding: 0 14px; font-size: 11px; }
+.card-production-filters .button:disabled, .card-production-pages .button:disabled { cursor: default; opacity: .45; }
+.card-production-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; color: var(--ink-muted); font-size: 12px; }
+.card-production-pages > div { display: flex; align-items: center; gap: 10px; }
+.card-production[aria-busy="true"] .qr-grid { opacity: .5; }
 .qr-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
 .card-preview-controls { margin-bottom: 18px; padding: 18px 22px; }
 .card-preview-selectors { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 12px; }
@@ -355,7 +363,7 @@ a.shell-link { text-decoration: none; }
 
 @media print {
   .card-designer-controls, .card-actions, .card-production-toolbar, .qr-card-footer, .card-select-toggle { display: none !important; }
-  .card-production-tabs, .card-production-template { display: none !important; }
+  .card-production-tabs, .card-production-template, .card-production-filters, .card-production-pages, .cards-page > .import-message { display: none !important; }
   .card-preview-controls, .card-preview-heading, .card-preview-warnings { display: none !important; }
   .qr-grid { grid-template-columns: repeat(2, var(--card-width)); justify-content: center; gap: 5mm; }
   .qr-card.qr-card-issued { width: var(--card-width); height: var(--card-height); min-height: 0; max-width: none; margin: 0; aspect-ratio: auto; break-inside: avoid; box-shadow: none; }
