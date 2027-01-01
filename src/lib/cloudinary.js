@@ -19,9 +19,11 @@ export function uploadStudentPhoto(buffer, studentUid) {
   });
 }
 
-export function uploadSchoolLogo(buffer) {
+/** Each school has its own file, so one school's upload never replaces another's. */
+export function uploadSchoolLogo(buffer, schoolId) {
+  if (!schoolId) throw new Error("A school is required to store a logo.");
   return new Promise((resolve, reject) => {
-    const uploader = getCloudinary().uploader.upload_stream({ folder: "sirius/schools", public_id: "default-logo", overwrite: true, resource_type: "image", transformation: [{ width: 600, height: 600, crop: "limit", quality: "auto", fetch_format: "auto" }] }, (error, result) => error ? reject(error) : resolve(result));
+    const uploader = getCloudinary().uploader.upload_stream({ folder: `sirius/schools/${schoolId}`, public_id: "logo", overwrite: true, resource_type: "image", transformation: [{ width: 600, height: 600, crop: "limit", quality: "auto", fetch_format: "auto" }] }, (error, result) => error ? reject(error) : resolve(result));
     uploader.end(buffer);
   });
 }

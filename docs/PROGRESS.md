@@ -1307,3 +1307,6 @@ Phase 2: shared renderer + zod schema + Jipra Classic preset + live preview
 - Card production covers every active student, 500 cards per page, with class,
   stream, and name filters in the URL. QR codes are issued only for the cards
   on the page shown. Card preview lists every active student.
+- School logos are stored per school (`sirius/schools/<school_id>/logo`).
+  Logos uploaded earlier all point at the shared `default-logo` file, which
+  holds whichever logo was uploaded last; those schools must upload again.

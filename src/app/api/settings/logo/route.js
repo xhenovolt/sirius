@@ -15,7 +15,7 @@ export async function POST(request) {
   const file = (await request.formData()).get("logo");
   if (!file || typeof file.arrayBuffer !== "function" || !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 3 * 1024 * 1024) return NextResponse.json({ error: "Please choose a JPG, PNG, or WebP logo smaller than 3 MB." }, { status: 400 });
   try {
-    const upload = await uploadSchoolLogo(Buffer.from(await file.arrayBuffer()));
+    const upload = await uploadSchoolLogo(Buffer.from(await file.arrayBuffer()), admin.school_id);
     await queryTenant(admin.school_id, "UPDATE schools SET logo_url = ?, updated_at = CURRENT_TIMESTAMP WHERE school_id = ?", [upload.secure_url, admin.school_id]);
     await recordAuditLog({ session: admin, request, action: "school.logo_updated" });
     return NextResponse.json({ logoUrl: upload.secure_url });
