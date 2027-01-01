@@ -3,7 +3,7 @@
  * GET   → list schools (searchable, paged) with per-row roll-ups and the plan
  *         catalog, gated by schools.view.
  * POST  → provision a new school + its first administrator (schools.create).
- * PATCH → assign_plan / renew / suspend / reactivate / soft_delete (schools.edit,
+ * PATCH → assign_plan / renew / extend_trial / suspend / reactivate / soft_delete (schools.edit,
  *         schools.suspend, schools.delete).
  * All actions audited. A scoped operator only ever sees their schools.
  */
@@ -11,7 +11,7 @@ import { NextResponse } from "next/server";
 import { query } from "@/lib/control/db";
 import { controlAudit, clientIp } from "@/lib/control/auth";
 import { requireControl, scopeClause, schoolInScope } from "@/lib/control/guard";
-import { listPlans, assignPlanToSchool, renewSchool } from "@/lib/control/subscriptions";
+import { listPlans, assignPlanToSchool, renewSchool, extendTrial } from "@/lib/control/subscriptions";
 import { createSchoolWithSuperAdmin } from "@/lib/tenancy";
 import { resolveSubscription } from "@/lib/subscriptionAccess";
 import { getFreeTrialCardLimit, getFreeTrialDays } from "@/lib/control/platform-settings";
@@ -178,6 +178,11 @@ export async function PATCH(request) {
     }
     if (action === "renew") {
       const res = await renewSchool(schoolId, user.id, clientIp(request));
+      if (!res.ok) return NextResponse.json({ error: res.reason }, { status: 400 });
+      return NextResponse.json({ success: true, ends: res.ends });
+    }
+    if (action === "extend_trial") {
+      const res = await extendTrial(schoolId, Number(b?.days), user.id, clientIp(request));
       if (!res.ok) return NextResponse.json({ error: res.reason }, { status: 400 });
       return NextResponse.json({ success: true, ends: res.ends });
     }

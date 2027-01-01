@@ -1302,4 +1302,5 @@ Phase 2: shared renderer + zod schema + Jipra Classic preset + live preview
 - Free trials are time-limited the same way: a school with no plan becomes
   read-only once `free_trial_days` have passed since it was created, unless
   `schools.trial_end_date` sets its own date. 0 means no time limit. This
-  applies to existing schools as soon as it is deployed.
+  applies to existing schools as soon as it is deployed. "Extend trial" in the
+  Control Center sets that date for one school (1-365 more days, audited).

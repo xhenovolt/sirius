@@ -25,6 +25,19 @@ export function resolveSubscription({ plan, planEndsOn, trialEndsOn, createdOn, 
   return { isTrial: !plan, endsOn, expired: Boolean(endsOn && endsOn < today) };
 }
 
+export const maxTrialExtensionDays = 365;
+
+/**
+ * The new last day after adding `days` to a trial: counted from its current
+ * end, or from today if it has already ended. Returns null for an invalid
+ * number of days.
+ */
+export function extendedTrialEnd(endsOn, days, today = kampalaDate()) {
+  if (!Number.isInteger(days) || days < 1 || days > maxTrialExtensionDays) return null;
+  const from = endsOn > today ? endsOn : today;
+  return new Date(Date.parse(from) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
 /** What the school has, as it reads mid-sentence. */
 function subscriptionName(session) {
   return session.subscriptionIsTrial ? "free trial" : "subscription";

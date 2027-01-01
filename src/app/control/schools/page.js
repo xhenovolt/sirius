@@ -6,7 +6,7 @@ import { useControlAccess } from "@/components/control/ControlAccess";
 import { Loader2 } from "@/components/control/icons";
 import { useSchoolPasswordPolicy } from "@/components/SchoolPasswordPolicy";
 import { describeSchoolPasswordPolicy } from "@/lib/passwordPolicyRules";
-import { confirmDialog } from "@/lib/sweetAlert";
+import { confirmDialog, promptDialog } from "@/lib/sweetAlert";
 
 const SEV = {
   ok: "text-emerald-300 bg-emerald-500/10",
@@ -48,6 +48,19 @@ export default function SchoolsPage() {
       await load();
     } finally { setBusy(false); }
   }, [load]);
+
+  const extendTrial = useCallback(async (school) => {
+    const days = await promptDialog(`Extend ${school.school_name}'s trial by how many days?`, {
+      value: "14",
+      input: "number",
+      confirmText: "Extend trial",
+      validator: (value) => {
+        const number = Number(value);
+        return Number.isInteger(number) && number >= 1 && number <= 365 ? undefined : "Enter a whole number of days from 1 to 365.";
+      },
+    });
+    if (days !== null) await act({ school_id: school.school_id, action: "extend_trial", days: Number(days) });
+  }, [act]);
 
   const provision = useCallback(async () => {
     setBusy(true); setError(null);
@@ -159,6 +172,15 @@ export default function SchoolsPage() {
                         className="text-xs text-emerald-300 hover:underline mr-3 disabled:opacity-50"
                       >
                         Renew
+                      </button>
+                    )}
+                    {can("schools.edit") && !s.subscription_plan && s.access_ends_on && (
+                      <button
+                        disabled={busy}
+                        onClick={() => extendTrial(s)}
+                        className="text-xs text-emerald-300 hover:underline mr-3 disabled:opacity-50"
+                      >
+                        Extend trial
                       </button>
                     )}
                     {can("schools.suspend") && (

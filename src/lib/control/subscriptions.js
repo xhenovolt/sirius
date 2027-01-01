@@ -17,6 +17,8 @@
  */
 import { query } from "./db.js";
 import { controlAudit } from "./auth.js";
+import { getFreeTrialDays } from "./platform-settings.js";
+import { extendedTrialEnd, maxTrialExtensionDays, resolveSubscription } from "../subscriptionAccess.js";
 
 export const BILLING_CYCLES = ["monthly", "termly", "annual", "one_time"];
 
@@ -158,6 +160,31 @@ export async function renewSchool(schoolId, operatorId, ip) {
   await controlAudit(operatorId, "subscription_renewed", `schools:${schoolId}`,
     { plan: code, cycle: plan.billing_cycle, new_end: end, price: plan.price, currency: plan.currency }, ip ?? null);
   return { ok: true, ends: end, plan };
+}
+
+/** Give one school without a plan more trial time. */
+export async function extendTrial(schoolId, days, operatorId, ip) {
+  const [school] = await query(
+    `SELECT subscription_plan, DATE_FORMAT(trial_end_date, '%Y-%m-%d') AS trial_end_date,
+            DATE_FORMAT(created_at, '%Y-%m-%d') AS created_on
+       FROM schools WHERE school_id = ? AND deleted_at IS NULL LIMIT 1`,
+    [schoolId],
+  );
+  if (!school) return { ok: false, reason: "School not found" };
+  if (school.subscription_plan) return { ok: false, reason: "This school is on a plan. Renew the plan instead." };
+  const { endsOn } = resolveSubscription({
+    trialEndsOn: school.trial_end_date, createdOn: school.created_on, trialDays: await getFreeTrialDays(),
+  });
+  if (!endsOn) return { ok: false, reason: "This trial has no time limit, so there is nothing to extend." };
+  const end = extendedTrialEnd(endsOn, days);
+  if (!end) return { ok: false, reason: `Enter a whole number of days from 1 to ${maxTrialExtensionDays}.` };
+  await query(
+    `UPDATE schools SET trial_end_date = ?, updated_at = NOW()
+      WHERE school_id = ? AND (subscription_plan IS NULL OR subscription_plan = '')`,
+    [end, schoolId],
+  );
+  await controlAudit(operatorId, "trial_extended", `schools:${schoolId}`, { days, previous_end: endsOn, new_end: end }, ip ?? null);
+  return { ok: true, ends: end };
 }
 
 /* ── PURE limit maths (unit-tested) ─────────────────────────────────────── */

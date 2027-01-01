@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { getSubscriptionNotice, resolveSubscription, subscriptionBlock } from "./subscriptionAccess.js";
+import { extendedTrialEnd, getSubscriptionNotice, resolveSubscription, subscriptionBlock } from "./subscriptionAccess.js";
 
 test("a plan lasts through its end date and ignores trial settings", () => {
   const school = { plan: "starter", planEndsOn: "2027-03-10", createdOn: "2020-01-01", trialDays: "30" };
@@ -49,4 +49,10 @@ test("trial schools are told to choose a plan", async () => {
   const session = { subscriptionIsTrial: true, subscriptionExpired: true, subscriptionEndsOn: "2027-03-03" };
   assert.match((await subscriptionBlock(session).json()).error, /free trial ended on 3 March 2027.*choose a plan/);
   assert.equal(getSubscriptionNotice(session, "2027-03-04").title, "Free trial ended");
+});
+
+test("extending a trial adds to the time left, or starts from today once it has ended", () => {
+  assert.equal(extendedTrialEnd("2027-03-20", 14, "2027-03-10"), "2027-04-03");
+  assert.equal(extendedTrialEnd("2027-01-05", 14, "2027-03-10"), "2027-03-24");
+  for (const days of [0, -1, 1.5, 366, NaN]) assert.equal(extendedTrialEnd("2027-03-20", days, "2027-03-10"), null);
 });
