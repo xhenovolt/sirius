@@ -269,7 +269,9 @@ a.shell-link { text-decoration: none; }
 .card-designer-stage { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 12px; min-height: 330px; padding: 28px; overflow: auto; background-color: #edf2ef; background-image: linear-gradient(45deg, #dfe7e2 25%, transparent 25%), linear-gradient(-45deg, #dfe7e2 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #dfe7e2 75%), linear-gradient(-45deg, transparent 75%, #dfe7e2 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0; }
 .card-designer-preview-note { width: 100%; color: var(--ink-muted); font-size: 9px; text-align: center; }
 .qr-card.qr-card-editor { position: relative; flex: 0 0 auto; width: min(100%, 720px); height: auto; min-height: 0; aspect-ratio: var(--card-ratio); margin: auto; padding: 0; overflow: hidden; border: 1px solid #bdcbc3; border-top: 4px solid var(--card-accent); border-radius: 8px; box-sizing: border-box; box-shadow: 0 12px 30px rgba(27, 45, 37, .16); }
-.qr-card.qr-card-issued { position: relative; width: min(100%, var(--card-width)); height: auto; min-height: 0; aspect-ratio: var(--card-ratio); margin-inline: auto; padding: 0; overflow: hidden; border: 1px solid #d5ddd9; border-top: 3px solid var(--card-accent); border-radius: 2mm; box-sizing: border-box; }
+/* Colours are part of the card, so browsers must print them too. */
+.qr-card { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.qr-card.qr-card-issued { container-type: inline-size; position: relative; width: min(100%, var(--card-width)); height: auto; min-height: 0; aspect-ratio: var(--card-ratio); margin-inline: auto; padding: 0; overflow: hidden; border: 1px solid #d5ddd9; border-top: 3px solid var(--card-accent); border-radius: 2mm; box-sizing: border-box; }
 .card-element { position: absolute; display: block; overflow: hidden; box-sizing: border-box; line-height: 1.15; overflow-wrap: anywhere; }
 .card-element-title { font-weight: 750; line-height: 1.05; }
 .card-element-school_name { font-weight: 650; }
@@ -375,7 +377,8 @@ a.shell-link { text-decoration: none; }
   .card-designer-controls, .card-actions, .card-production-toolbar, .qr-card-footer, .card-select-toggle { display: none !important; }
   .card-production-tabs, .card-production-template, .card-production-filters, .card-production-pages, .cards-page > .import-message { display: none !important; }
   .card-preview-controls, .card-preview-heading, .card-preview-warnings { display: none !important; }
-  .qr-grid { grid-template-columns: repeat(2, var(--card-width)); justify-content: center; gap: 5mm; }
+  .qr-grid { grid-template-columns: repeat(var(--print-columns, 1), var(--card-width)); justify-content: center; gap: 5mm; margin: 0; }
+  body:has(.qr-grid) .app-signature { display: none; }
   .qr-card.qr-card-issued { width: var(--card-width); height: var(--card-height); min-height: 0; max-width: none; margin: 0; aspect-ratio: auto; break-inside: avoid; box-shadow: none; }
   .card-preview-result { padding: 0; border: 0; }
   .card-preview-stage { min-height: 0; padding: 0; background: none; }

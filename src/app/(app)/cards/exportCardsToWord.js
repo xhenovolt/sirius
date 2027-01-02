@@ -1,7 +1,8 @@
 "use client";
 
-import { cardDocument, WORD_FONT } from "@/lib/cardDocx";
+import { cardDocument } from "@/lib/cardDocx";
 import { cardColor } from "@/lib/cardContent";
+import { textMeasure } from "./textMeasure";
 
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const PX_MM = 96 / 25.4;
@@ -59,20 +60,6 @@ function whole(source, tint) {
     context.fillStyle = tint;
     context.fillRect(0, 0, canvas.width, canvas.height);
   });
-}
-
-function textMeasure() {
-  const context = window.document.createElement("canvas").getContext("2d");
-  const families = { card: getComputedStyle(window.document.body).fontFamily, word: `${WORD_FONT}, sans-serif` };
-  const known = new Map();
-  return (text, { size, bold, italic, spacing = 0 }, font) => {
-    const key = `${font}|${size}|${bold}|${italic}|${text}`;
-    if (!known.has(key)) {
-      context.font = `${italic ? "italic " : ""}${bold ? 700 : 400} ${size}px ${families[font]}`;
-      known.set(key, context.measureText(text).width);
-    }
-    return known.get(key) + spacing * text.length;
-  };
 }
 
 /**

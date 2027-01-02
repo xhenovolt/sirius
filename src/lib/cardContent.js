@@ -62,6 +62,19 @@ export function cardColor(color, template) {
   return color;
 }
 
+/** The label and value of a text component, each with its final look. */
+export function cardTextRuns(element, { template, student, school }) {
+  const color = cardColor(element.color, template);
+  const part = (text, own) => ({
+    text, size: own?.fontSize ?? element.fontSize, color: own?.color ? cardColor(own.color, template) : color,
+    bold: own?.bold ?? element.bold, italic: own?.italic ?? element.italic,
+    underline: element.underline || Boolean(own?.underline), strike: element.strikethrough || Boolean(own?.strikethrough),
+  });
+  const label = element.label.visible ? cardLabel(element, school) : "";
+  const value = element.value.visible ? cardValue(element, { template, student, school }) : "";
+  return [label && part(label, element.label.style), value && part(value, element.value.style)].filter(Boolean);
+}
+
 export function stampContent(template, student, school) {
   return {
     department: template.stampDepartment || "ACCOUNTS DEPT.",

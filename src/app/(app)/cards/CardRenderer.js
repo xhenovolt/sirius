@@ -1,11 +1,38 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { cardFields } from "@/lib/cardTemplateSchema";
-import { CARD_TEXT_FIELDS, cardColor, cardLabel, cardValue, stampContent } from "@/lib/cardContent";
+import { CARD_TEXT_FIELDS, cardColor, cardLabel, cardTextRuns, cardValue, stampContent } from "@/lib/cardContent";
+import { cardBox, cardInnerWidth, cardLineHeight, fitScale } from "@/lib/cardFit";
+import { textMeasure } from "./textMeasure";
 
 function fieldLabel(key) {
   if (key === "title") return "Title";
   return cardFields.find((field) => field.key === key)?.label || key;
+}
+
+/** How much each text must shrink to show whole at the printed size. */
+function useTextFit(template, student, school, enabled) {
+  const [fit, setFit] = useState({});
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let cancelled = false;
+    const measureAll = () => {
+      if (cancelled) return;
+      const measure = textMeasure();
+      setFit(Object.fromEntries(template.elements
+        .filter((element) => element.visible && CARD_TEXT_FIELDS.has(element.field))
+        .map((element) => {
+          const box = cardBox(element, template);
+          // The empty run stands for the component's own text size, which sets the least line height.
+          const runs = [{ text: "", size: element.fontSize }, ...cardTextRuns(element, { template, student, school })];
+          return [element.field, fitScale(runs, box.width, box.height, cardLineHeight(element.field), measure, "card")];
+        })));
+    };
+    document.fonts.ready.then(measureAll);
+    return () => { cancelled = true; };
+  }, [template, student, school, enabled]);
+  return fit;
 }
 
 export default function CardRenderer({
@@ -27,7 +54,16 @@ export default function CardRenderer({
   selected = false,
   onToggleSelection,
 }) {
-  function getPartStyle(part, baseColor) {
+  const fit = useTextFit(template, student, school, !designer);
+
+  // Issued cards size text by the card's own width, so a card shown smaller on
+  // screen still matches the printed one.
+  function textSize(px, field) {
+    if (designer) return `${px}px`;
+    return `calc(${px * (fit[field] ?? 1)} * 100cqw / ${cardInnerWidth(template)})`;
+  }
+
+  function getPartStyle(part, baseColor, field) {
     if (!part) return undefined;
     const color = part.color ? cardColor(part.color, template) : baseColor;
     const decoration = [
@@ -35,7 +71,7 @@ export default function CardRenderer({
       part.strikethrough ? "line-through" : "",
     ].filter(Boolean).join(" ");
     return {
-      ...(part.fontSize === undefined ? {} : { fontSize: `${part.fontSize}px` }),
+      ...(part.fontSize === undefined ? {} : { fontSize: textSize(part.fontSize, field) }),
       ...(color ? { color } : {}),
       ...(part.bold === undefined ? {} : { fontWeight: part.bold ? 700 : 400 }),
       ...(part.italic === undefined ? {} : { fontStyle: part.italic ? "italic" : "normal" }),
@@ -51,10 +87,10 @@ export default function CardRenderer({
       return (
         <>
           {element.label.visible && label && (
-            <span className="card-text-part card-text-label" style={getPartStyle(element.label.style, baseColor)}>{label}</span>
+            <span className="card-text-part card-text-label" style={getPartStyle(element.label.style, baseColor, field)}>{label}</span>
           )}
           {element.value.visible && (
-            <span className="card-text-part card-text-value" style={getPartStyle(element.value.style, baseColor)}>
+            <span className="card-text-part card-text-value" style={getPartStyle(element.value.style, baseColor, field)}>
               {cardValue(element, { template, student, school })}
             </span>
           )}
@@ -134,7 +170,7 @@ export default function CardRenderer({
               top: `${element.y}%`,
               width: `${element.width}%`,
               height: `${element.height}%`,
-              fontSize: `${element.fontSize}px`,
+              fontSize: textSize(element.fontSize, element.field),
               transform: element.rotation ? `rotate(${element.rotation}deg)` : undefined,
               textAlign: element.align,
               color,

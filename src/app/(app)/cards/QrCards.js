@@ -313,6 +313,7 @@ export default function QrCards({
     );
   }
 
+  const sheet = sheetLayout(template.widthMm, template.heightMm);
   const selectedElement = template.elements.find((element) => element.field === selectedField) || template.elements[0];
   const referenceStudent = template.cardType === "permanent"
     ? {
@@ -645,7 +646,7 @@ export default function QrCards({
                   </button>
                   <label className="card-word-layout">Word pages
                     <select value={wordLayout} onChange={(event) => setWordLayout(event.target.value)} disabled={exportingWord}>
-                      <option value="sheet">A4 ({sheetLayout(template.widthMm, template.heightMm).perPage} a page)</option>
+                      <option value="sheet">A4 ({sheet.perPage} a page)</option>
                       <option value="card">One card ({template.widthMm} × {template.heightMm} mm)</option>
                     </select>
                   </label>
@@ -661,9 +662,11 @@ export default function QrCards({
               </div>
               {message && <p className="settings-message" role="status">{message}</p>}
             </div>
+            {/* As many true-size cards as fit, as in the Word file; too many across and browsers shrink them. */}
+            <style>{`@page { size: A4 ${sheet.pageWidth > sheet.pageHeight ? "landscape" : "portrait"}; margin: 5mm; }`}</style>
             <div
               className="qr-grid"
-              style={{ "--card-width": `${template.widthMm}mm`, "--card-height": `${template.heightMm}mm` }}
+              style={{ "--print-columns": sheet.columns, "--card-width": `${template.widthMm}mm`, "--card-height": `${template.heightMm}mm` }}
             >{reportStudents.map((student) => renderCard(student))}</div>
           </>
       )}

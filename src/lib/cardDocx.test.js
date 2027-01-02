@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { cardDocument, countLines, fitScale, sheetLayout } from "./cardDocx.js";
+import { cardDocument, sheetLayout } from "./cardDocx.js";
+import { countLines, fitScale } from "./cardFit.js";
 import { clearanceCardPresets, defaultCardTemplate } from "./cardTemplateSchema.js";
 
 const measure = (text, { size }) => text.length * size * 0.55;
@@ -70,6 +71,14 @@ test("text that would be cut off is made smaller", () => {
   const scale = fitScale(runs, 100, 14, 1.05, measure);
   const size = Math.round(11 * scale * 1.5) / 1.5; // the half-point size Word uses
   assert.ok(scale < 1 && countLines([{ ...runs[0], size }], 98, measure, "word") * size * 1.05 <= 14.3);
+});
+
+test("printed cards shrink the same way, in the website's own font", () => {
+  const runs = [{ text: "Type: ", size: 9 }, { text: "BOARDING", size: 9 }];
+  assert.equal(fitScale(runs, 200, 12, 1.15, measure, "card"), 1);
+  const scale = fitScale(runs, 60, 12, 1.15, measure, "card");
+  assert.ok(scale < 1 && scale > 0.35);
+  assert.equal(countLines(runs.map((run) => ({ ...run, size: run.size * scale })), 60, measure, "card"), 1);
 });
 
 test("cards without a photo or logo still export", () => {

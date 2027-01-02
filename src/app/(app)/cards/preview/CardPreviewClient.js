@@ -72,8 +72,12 @@ export default function CardPreviewClient({ templates, students, school }) {
     const observer = new ResizeObserver(check);
     observer.observe(card);
     for (const element of card.querySelectorAll("[data-card-element-field]")) observer.observe(element);
+    // Text that is shrunk to fit changes no box, only its style.
+    const restyled = new MutationObserver(check);
+    restyled.observe(card, { attributes: true, attributeFilter: ["style"], subtree: true });
     return () => {
       cancelAnimationFrame(frame);
+      restyled.disconnect();
       observer.disconnect();
     };
   }, [template, student, school, previewQr]);

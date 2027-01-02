@@ -1381,3 +1381,22 @@ Checked: 150 tests; files pass Open XML schema validation; page and card sizes
 measured; QR decoded from the rendered page; 498 cards exported in about 8 s.
 Not opened in Microsoft Word itself. LibreOffice shows text in a rotated stamp
 upright; Word is expected to turn it with the stamp.
+
+## 2027-01-02 — Printed cards: whole text, true size, colours
+
+- Text too long for its box is made smaller instead of cut off, on the cards
+  page, in preview and in print (`src/lib/cardFit.js`, shared with Word). Cards
+  shown smaller on a phone are scaled copies of the printed card. The designer
+  canvas is unchanged and can still cut text off.
+- Print uses the Word file's A4 arrangement. Two 107 mm cards across portrait
+  A4 made the browser shrink them to about 93 mm; the page is now landscape
+  when that holds more cards.
+- Card colours and the stamp logo print with the browser's default settings,
+  and the site footer no longer prints under the cards.
+
+Checked with the built-in and a custom 86 × 54 mm design: no clipped text on
+desktop, phone or print; printed size measured from the PDF. Not tried on paper.
+
+Seen, not changed: two schools opening the cards page for the first time at the
+same moment hit `ER_LOCK_DEADLOCK` in `qr_identity_issuance` on local MariaDB;
+one saw "Unable to prepare student cards". Not checked on TiDB.

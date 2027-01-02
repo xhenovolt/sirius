@@ -9,16 +9,14 @@
  * `measure(text, { size, bold, italic }, font)` gives a text's width in CSS pixels
  * in the "card" font or the "word" font; the browser supplies it.
  */
-import { CARD_TEXT_FIELDS, cardColor, cardLabel, cardValue, stampContent } from "./cardContent.js";
+import { CARD_TEXT_FIELDS, cardColor, cardTextRuns, stampContent } from "./cardContent.js";
+import { cardBox, cardLineHeight, fitScale, halfPoints, PX_MM, WORD_FONT, wordSize } from "./cardFit.js";
 
 const EMU_MM = 36000;
 const EMU_PX = 9525; // a CSS pixel is 1/96 inch
-const PX_MM = 96 / 25.4;
 const A4 = [210, 297];
 const MARGIN = 5; // what most printers can print to
 const GAP = 5;
-/** On every computer with Word; the website's own font is not. */
-export const WORD_FONT = "Arial";
 
 /** PURE: how many cards fit on a page, and where the first one starts (mm). */
 export function sheetLayout(widthMm, heightMm, layout = "sheet") {
@@ -43,43 +41,6 @@ const escapeXml = (value) => String(value)
 const emu = (px) => Math.round(px * EMU_PX);
 const hex = (color) => color.replace("#", "").toUpperCase();
 const solid = (color) => `<a:solidFill><a:srgbClr val="${hex(color)}"/></a:solidFill>`;
-
-/** PURE: lines the runs take in a box, breaking between words as Word does. */
-export function countLines(runs, width, measure, font) {
-  let lines = 1;
-  let used = 0;
-  for (const run of runs) {
-    for (const word of run.text.match(/\s+|\S+/g) || []) {
-      const wide = measure(word, run, font);
-      if (/^\s/.test(word)) { used += wide; continue; }
-      if (used > 0 && used + wide > width) { lines += 1; used = 0; }
-      if (wide > width) { const extra = Math.ceil(wide / width) - 1; lines += extra; used = wide - extra * width; } else used += wide;
-    }
-  }
-  return lines;
-}
-
-/** Word keeps sizes in half points, so what it shows can differ slightly from the design. */
-const halfPoints = (px) => Math.max(2, Math.round(px * 1.5));
-const wordSize = (px) => halfPoints(px) / 1.5;
-
-/**
- * PURE: the scale that keeps the text whole inside its box. Word drops a line that
- * does not fit, so text the website would cut off is made smaller instead.
- */
-export function fitScale(runs, width, height, lineHeight, measure) {
-  const tallest = Math.max(...runs.map((run) => run.size));
-  const onCard = countLines(runs, width, measure, "card");
-  for (let scale = 1; scale > 0.35; scale -= 0.03) {
-    const line = wordSize(tallest * scale) * lineHeight;
-    const sized = runs.map((run) => ({ ...run, size: wordSize(run.size * scale) }));
-    const room = Math.max(1, Math.floor((height + 0.3) / line));
-    const lines = Math.min(onCard, room);
-    // 2% spare: Word's own measuring differs slightly from the browser's.
-    if (line <= height + 0.3 && countLines(sized, width * 0.98, measure, "word") <= lines) return scale;
-  }
-  return 0.35;
-}
 
 function runXml(run, scale) {
   const size = halfPoints(run.size * scale);
@@ -140,28 +101,16 @@ function cardShapes({ template, student, school, images, measure, nextId, pictur
     geometry: `<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="r" b="b"/><a:pathLst><a:path w="${emu(width)}" h="${emu(3)}"><a:moveTo>${outline[0]}</a:moveTo>${outline.slice(1).map((pt) => `<a:lnTo>${pt}</a:lnTo>`).join("")}<a:close/></a:path></a:pathLst></a:custGeom>`,
   });
 
-  // Components are placed inside the card's border: 1 px at the sides and bottom, 3 px on top.
-  const [innerWidth, innerHeight] = [width - 2, height - 4];
   for (const element of template.elements) {
     if (!element.visible) continue;
     const { field } = element;
-    const box = {
-      x: 1 + (element.x / 100) * innerWidth, y: 3 + (element.y / 100) * innerHeight,
-      width: (element.width / 100) * innerWidth, height: (element.height / 100) * innerHeight, rotation: element.rotation,
-    };
+    const box = cardBox(element, template);
     const color = cardColor(element.color, template);
     const style = { size: element.fontSize, color, bold: element.bold, italic: element.italic, underline: element.underline, strike: element.strikethrough };
 
     if (CARD_TEXT_FIELDS.has(field)) {
-      const part = (text, own) => ({
-        ...style, text, size: own?.fontSize ?? style.size, color: own?.color ? cardColor(own.color, template) : color,
-        bold: own?.bold ?? style.bold, italic: own?.italic ?? style.italic,
-        underline: style.underline || Boolean(own?.underline), strike: style.strike || Boolean(own?.strikethrough),
-      });
-      const label = element.label.visible ? cardLabel(element, school) : "";
-      const value = element.value.visible ? cardValue(element, { template, student, school }) : "";
-      const runs = [label && part(label, element.label.style), value && part(value, element.value.style)].filter(Boolean);
-      if (runs.length) shape(field, box, { runs, align: element.align, lineHeight: ["title", "full_name"].includes(field) ? 1.05 : 1.15 });
+      const runs = cardTextRuns(element, { template, student, school });
+      if (runs.length) shape(field, box, { runs, align: element.align, lineHeight: cardLineHeight(field) });
     } else if (field === "photo_url") {
       if (images.photo) image(`Photo of ${student.full_name || "student"}`, box, images.photo, roundedRect(box, 3));
       else {
