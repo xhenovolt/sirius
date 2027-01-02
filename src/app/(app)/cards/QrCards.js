@@ -8,6 +8,7 @@ import {
   clearanceCardPresets,
   defaultCardTemplate,
 } from "@/lib/cardTemplateSchema";
+import { sheetLayout } from "@/lib/cardDocx";
 import CardRenderer from "./CardRenderer";
 import { exportCardsToWord } from "./exportCardsToWord";
 
@@ -66,6 +67,7 @@ export default function QrCards({
   const [selectedField, setSelectedField] = useState("title");
   const [busy, setBusy] = useState(false);
   const [exportingWord, setExportingWord] = useState(false);
+  const [wordLayout, setWordLayout] = useState("sheet");
   const [selectedCardIds, setSelectedCardIds] = useState(null);
   const [message, setMessage] = useState("");
   const pointerActionRef = useRef(null);
@@ -267,17 +269,23 @@ export default function QrCards({
   }
 
   async function downloadWordCards() {
-    const elements = Array.from(document.querySelectorAll('.qr-card-issued[data-print-selected="true"]'));
-    if (!elements.length) return;
+    if (!selectedCards.length) return;
+    if (selectedCards.some((student) => !codes[student.student_uid])) {
+      setMessage("The QR codes are still being prepared. Try again in a moment.");
+      return;
+    }
     setExportingWord(true);
     setMessage("");
     try {
       const safeName = templateName.trim().replace(/[^a-z0-9-_]+/gi, "-").replace(/^-+|-+$/g, "") || "student-cards";
-      await exportCardsToWord(elements, `${safeName}.docx`, template.widthMm, template.heightMm);
-      setMessage(`${elements.length} card${elements.length === 1 ? "" : "s"} exported to Word.`);
+      const { missingPhotos } = await exportCardsToWord({
+        students: selectedCards, school, template, codes, layout: wordLayout, fileName: `${safeName}.docx`,
+      });
+      setMessage(`${selectedCards.length} card${selectedCards.length === 1 ? "" : "s"} saved to Word at ${template.widthMm} × ${template.heightMm} mm. Print at 100% or "Actual size".${missingPhotos
+        ? ` ${missingPhotos} photo${missingPhotos === 1 ? "" : "s"} could not be loaded and show an initial instead.` : ""}`);
     } catch (error) {
-      console.error("Card Word export failed", error?.name || "UnknownError");
-      setMessage("Word export failed. Check that card photos and logos are available, then try again.");
+      console.error("Card Word export failed", error);
+      setMessage("Word export failed. Check your connection and the school logo, then try again.");
     } finally {
       setExportingWord(false);
     }
@@ -635,6 +643,12 @@ export default function QrCards({
                   <button className="button button-light" type="button" onClick={() => setSelectedCardIds(new Set())}>
                     Clear selection
                   </button>
+                  <label className="card-word-layout">Word pages
+                    <select value={wordLayout} onChange={(event) => setWordLayout(event.target.value)} disabled={exportingWord}>
+                      <option value="sheet">A4 ({sheetLayout(template.widthMm, template.heightMm).perPage} a page)</option>
+                      <option value="card">One card ({template.widthMm} × {template.heightMm} mm)</option>
+                    </select>
+                  </label>
                   <button className="button button-light" type="button" onClick={downloadWordCards}
                     disabled={exportingWord || selectedCards.length === 0}>
                     {exportingWord ? "Preparing Word..." : "Save to Word"}

@@ -1,47 +1,11 @@
 "use client";
 
 import { cardFields } from "@/lib/cardTemplateSchema";
-import { formatMoney, outstandingBalance } from "@/lib/money";
+import { CARD_TEXT_FIELDS, cardColor, cardLabel, cardValue, stampContent } from "@/lib/cardContent";
 
 function fieldLabel(key) {
   if (key === "title") return "Title";
   return cardFields.find((field) => field.key === key)?.label || key;
-}
-
-function formatCardDate(value) {
-  if (!value) return "";
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));
-  if (!match) return String(value);
-  return `${match[3]}/${match[2]}/${match[1]}`;
-}
-
-function formatStampDate(value) {
-  if (!value) return "";
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));
-  if (!match) return String(value);
-  const month = new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" })
-    .format(new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))));
-  return `${match[3]} ${month.toUpperCase()} ${match[1]}`;
-}
-
-function formatFeeBalance(value) {
-  return formatMoney(outstandingBalance(value));
-}
-
-function getFieldValue(field, student, school) {
-  if (field === "school_name") return school?.school_name || "School name";
-  if (field === "school_term") {
-    if (!school?.current_term) return "Current term";
-    return school.current_term;
-  }
-  if (field === "school_phone") return school?.contact_phone || "School phone";
-  if (field === "full_name") return student.full_name || "Student name";
-  if (field === "student_account_no") return student.student_account_no || "Student number";
-  if (field === "class_name") return student.class_name || "Not set";
-  if (field === "stream") return student.stream || "Not set";
-  if (field === "student_type") return student.student_type || "Not set";
-  if (field === "fee_balance") return formatFeeBalance(student.fee_balance);
-  return "";
 }
 
 export default function CardRenderer({
@@ -63,43 +27,9 @@ export default function CardRenderer({
   selected = false,
   onToggleSelection,
 }) {
-  function getLabel(field, element) {
-    if (field === "school_term" && element.label.text === "TERM | "
-      && (!school?.current_term || /^(?:(?:\d+)(?:st|nd|rd|th)?\s+)?term\b/i.test(school.current_term))) {
-      return "";
-    }
-    return element.label.text;
-  }
-
-  function getElementText(field, element) {
-    if (element.value.custom) return element.value.text;
-    if (field === "title") {
-      return template.titleField === "custom"
-        ? template.title
-        : getFieldValue(template.titleField, student, school);
-    }
-    if (["school_name", "full_name", "student_account_no", "school_term", "school_phone",
-      "class_name", "stream", "student_type", "fee_balance"].includes(field)) {
-      return getFieldValue(field, student, school);
-    }
-    if (field === "clearance_deadline") {
-      return student.clearance_deadline ? formatCardDate(student.clearance_deadline) : "________________";
-    }
-    if (field === "issued_on") return formatCardDate(student.issued_on) || "________________";
-    if (field === "signature_line") return "................................";
-    if (field === "accounts_department") return "(Accounts Dept.)";
-    return "";
-  }
-
   function getPartStyle(part, baseColor) {
     if (!part) return undefined;
-    const color = part.color === "accent"
-      ? template.accentColor
-      : part.color === "text"
-        ? "#172522"
-        : part.color === "muted"
-          ? "#63736c"
-          : part.color || baseColor;
+    const color = part.color ? cardColor(part.color, template) : baseColor;
     const decoration = [
       part.underline ? "underline" : "",
       part.strikethrough ? "line-through" : "",
@@ -116,10 +46,8 @@ export default function CardRenderer({
   }
 
   function renderElementValue(field, element, baseColor) {
-    if (["title", "school_name", "full_name", "student_account_no", "school_term", "school_phone",
-      "class_name", "stream", "student_type", "fee_balance", "clearance_deadline", "issued_on",
-      "signature_line", "accounts_department"].includes(field)) {
-      const label = getLabel(field, element);
+    if (CARD_TEXT_FIELDS.has(field)) {
+      const label = cardLabel(element, school);
       return (
         <>
           {element.label.visible && label && (
@@ -127,7 +55,7 @@ export default function CardRenderer({
           )}
           {element.value.visible && (
             <span className="card-text-part card-text-value" style={getPartStyle(element.value.style, baseColor)}>
-              {getElementText(field, element)}
+              {cardValue(element, { template, student, school })}
             </span>
           )}
         </>
@@ -150,16 +78,16 @@ export default function CardRenderer({
         : <span className="qr-loading">QR code</span>;
     }
     if (field === "clearance_stamp") {
-      const stampDate = student.clearance_stamp_date || student.issued_on;
+      const stamp = stampContent(template, student, school);
       const stampLogo = school?.logo_url
         ? <span className="card-stamp-logo" style={{ maskImage: `url("${school.logo_url}")`, WebkitMaskImage: `url("${school.logo_url}")` }} aria-label="School logo in stamp color" />
-        : <span className="card-stamp-logo-fallback">{school?.school_name?.split(/\s+/).slice(0, 3).map((part) => part[0]).join("") || "JPS"}</span>;
+        : <span className="card-stamp-logo-fallback">{stamp.initials}</span>;
       return (
         <span className="clearance-stamp-content">
-          <span className="clearance-stamp-department">{template.stampDepartment || "ACCOUNTS DEPT."}</span>
+          <span className="clearance-stamp-department">{stamp.department}</span>
           {stampLogo}
-          <time>{formatStampDate(stampDate) || "DATE"}</time>
-          <strong>{student.clearance_verdict === "NOT CLEARED" ? "NOT CLEARED" : "CLEARED"}</strong>
+          <time>{stamp.date}</time>
+          <strong>{stamp.verdict}</strong>
         </span>
       );
     }
@@ -191,13 +119,7 @@ export default function CardRenderer({
         </label>
       )}
       {template.elements.filter((element) => element.visible).map((element) => {
-        const color = element.color === "accent"
-          ? template.accentColor
-          : element.color === "text"
-            ? "#172522"
-            : element.color === "muted"
-              ? "#63736c"
-              : element.color;
+        const color = cardColor(element.color, template);
         const textDecorationLine = [
           element.underline ? "underline" : "",
           element.strikethrough ? "line-through" : "",

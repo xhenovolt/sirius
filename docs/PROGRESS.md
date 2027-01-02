@@ -1358,3 +1358,26 @@ Phase 2: shared renderer + zod schema + Jipra Classic preset + live preview
   "Xhenvolt: name" in the school's audit log, never the school account's email.
 - Apply migration `019_control_school_access.sql`. Until then Open school explains
   what is missing and ordinary sign-in is unaffected.
+
+## 2027-01-02 — Cards as a real Word document
+
+Replaces the earlier export, which put a low-resolution screenshot of each card
+in a line 1/12 point high; the page opened blank (reproduced in LibreOffice).
+
+- `src/lib/cardDocx.js` writes the document itself: one Word group per card, at
+  exactly the template's millimetres, with editable text boxes and separate
+  photo, logo and QR pictures. `exportCardsToWord.js` prepares the pictures.
+- "Word pages": A4 with as many true-size cards as fit (portrait or landscape,
+  whichever holds more), or one page the size of the card.
+- Text is Arial, since Word lacks the website's font. Text the website would cut
+  off is made smaller so that all of it shows.
+- `src/lib/cardContent.js` holds what each part of a card says, shared by the
+  screen, print and Word. `docx` and `html-to-image` are gone; `jszip` is direct.
+- Fixed: a school with no saved template of its own now gets the built-in
+  clearance design on the cards page. It was silently given the generic identity
+  card, 90 × 55 mm rather than 107 × 55 mm.
+
+Checked: 150 tests; files pass Open XML schema validation; page and card sizes
+measured; QR decoded from the rendered page; 498 cards exported in about 8 s.
+Not opened in Microsoft Word itself. LibreOffice shows text in a rotated stamp
+upright; Word is expected to turn it with the stamp.

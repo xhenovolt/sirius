@@ -148,7 +148,7 @@ export default function CardProductionClient({ students, selection, filters, sch
               key={template.id}
               students={students}
               school={school}
-              templates={templates}
+              templates={availableTemplates}
               canManage={false}
               selectedTemplateId={template.id}
               productionOnly

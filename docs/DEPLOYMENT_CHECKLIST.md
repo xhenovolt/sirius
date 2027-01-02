@@ -85,9 +85,10 @@ must not be treated as production-ready evidence.
       audit trail. Confirm bulk grants reject unfiltered and over-5,000 sets.
 - [ ] On card production, select and deselect individual students; verify
       browser printing omits deselected cards. Export the selected cards to
-      Word and confirm each page contains the rendered card and its QR.
-      Word export embeds each card as a rendered image, rather than editable
-      Word text/shapes.
+      Microsoft Word with both **Word pages** choices. Confirm no "unreadable
+      content" warning, no blank pages, editable text, a stamp whose text turns
+      with it if the design rotates it, and a QR that scans. Print at 100%
+      ("Actual size") and measure one card against the template.
 - [ ] Print at the configured card dimensions and use the browser's
       **Save as PDF** option. Confirm no clipped fields and that the printed
       balance matches the saved template's component selection.
