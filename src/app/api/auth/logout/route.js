@@ -5,8 +5,9 @@ import { recordAuditLog } from "@/lib/audit";
 export async function POST(request) {
   try {
     const session = await getSession();
-    await destroySession();
-    if (session) await recordAuditLog({ session, request, action: "logout", entityType: "user", entityId: String(session.id) });
+    await destroySession(request);
+    // Leaving a school as Xhenvolt is logged by destroySession.
+    if (session && !session.operator) await recordAuditLog({ session, request, action: "logout", entityType: "user", entityId: String(session.id) });
   } catch (error) { console.error("Logout failed", error); }
   return NextResponse.json({ ok: true });
 }

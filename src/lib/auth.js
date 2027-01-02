@@ -7,6 +7,8 @@ import { recordAuditLog } from "./audit.js";
 import { assignRole, createSchoolWithSuperAdmin, findRoleId, superAdminSlug } from "./tenancy.js";
 import { checkCapacity } from "./entitlements.js";
 import { getLoginFailureReason, SchoolAccessError } from "./loginFailure.js";
+import { accessOperator, endSchoolAccess, isAccessToken, operatorLabel } from "./control/school-access.js";
+import { SCHOOL_COOKIE } from "./sessionCookie.js";
 import { resolveSubscription } from "./subscriptionAccess.js";
 import { clearLoginAttempts, reserveLoginAttempt } from "./loginThrottle.js";
 import { assertSchoolPassword } from "./schoolPassword.js";
@@ -18,7 +20,7 @@ import {
   uniquePasswordResetUser,
 } from "./passwordResetIdentity.js";
 
-const cookieName = "sirius_session";
+const cookieName = SCHOOL_COOKIE;
 const sessionDays = 7;
 const resetCodeMinutes = 10;
 const heartbeatSeconds = 60;
@@ -299,6 +301,14 @@ export async function getSession() {
   const [rows] = await getDb().query(sessionSelect, [hashToken(token)]);
   const session = shapeSession(rows[0]);
   if (!session) return null;
+  if (isAccessToken(token)) {
+    // A Xhenvolt super admin inside the school: valid only while their Control
+    // Center access is, and never recorded under the school account's name.
+    const operator = await accessOperator(token);
+    if (!operator) return null;
+    session.operator = operator.name;
+    session.email = operatorLabel(operator.name);
+  }
   await touchSession(rows[0].sessionId, session.school_id);
   return session;
 }
@@ -323,10 +333,11 @@ export async function requireSchoolPermission(permission) {
   return hasSchoolPermission(session, permission) ? session : null;
 }
 
-export async function destroySession() {
+export async function destroySession(request) {
   const jar = await cookies();
   const token = jar.get(cookieName)?.value;
-  if (token) {
+  if (isAccessToken(token)) await endSchoolAccess(token, request);
+  else if (token) {
     const session = await getSession();
     if (session) {
       await queryTenant(

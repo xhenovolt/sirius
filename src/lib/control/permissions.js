@@ -33,7 +33,7 @@ export const CONTROL_AREAS = [
       suspend: 'Suspend or reactivate a school',
       delete: 'Archive and soft-delete schools',
       hard_delete: 'Permanently delete a school and ALL its data',
-      impersonate: 'Sign in to a school as its administrator',
+      impersonate: 'Open a school as its super admin, without its password',
     } },
 
   { key: 'plans', label: 'Plans', group: 'Schools', pages: ['/control/plans'],
@@ -70,7 +70,7 @@ export const CONTROL_PERMISSIONS = Object.fromEntries(
 export const ALL_PERMISSIONS = Object.keys(CONTROL_PERMISSIONS);
 
 /** Permissions no one but a super admin may hold — destructive or platform-wide. */
-export const SUPER_ADMIN_ONLY = ['schools.hard_delete', 'sql.view', 'sql.run'];
+export const SUPER_ADMIN_ONLY = ['schools.hard_delete', 'schools.impersonate', 'sql.view', 'sql.run'];
 
 /** Permission names from before per-area permissions, still accepted by controlCan. */
 const LEGACY = {
@@ -92,8 +92,8 @@ export const CONTROL_PRESETS = {
   },
   support: {
     label: 'School support',
-    description: 'Helps schools: sees schools, can sign in as a school.',
-    permissions: [...views('dashboard', 'schools'), 'schools.impersonate'],
+    description: 'Helps schools: sees schools and their usage.',
+    permissions: views('dashboard', 'schools'),
   },
   finance: {
     label: 'Finance',
@@ -105,7 +105,7 @@ export const CONTROL_PRESETS = {
     description: 'Everything the old Operator role could do — most areas, except operators and settings.',
     permissions: [
       ...views('dashboard', 'schools', 'plans', 'audit'),
-      'schools.create', 'schools.edit', 'schools.suspend', 'schools.delete', 'schools.impersonate',
+      'schools.create', 'schools.edit', 'schools.suspend', 'schools.delete',
       'plans.create', 'plans.edit', 'plans.delete',
     ],
   },

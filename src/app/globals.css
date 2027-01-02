@@ -186,6 +186,9 @@ a.shell-link { text-decoration: none; }
 .shell-crumbs [aria-current="page"] { overflow: hidden; color: var(--foreground); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
 .shell-crumb-sep { color: #b9c5c0; }
 .shell-notice { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 10px clamp(16px, 3vw, 32px); border-bottom: 1px solid #cfdcf8; background: #eef3fe; color: #24468f; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.shell-access { position: sticky; z-index: 29; top: 62px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 9px clamp(16px, 3vw, 32px); background: #f5b942; color: #3a2702; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.shell-access button { min-height: 34px; padding: 0 14px; border: 0; border-radius: 7px; background: #3a2702; color: #fff; font-size: 12px; font-weight: 650; cursor: pointer; }
+.shell-access button:disabled { opacity: .6; }
 .shell-notice.read-only { border-color: #f0d9a8; background: #fdf5e2; color: #74500b; }
 .shell-content { flex: 1; min-width: 0; }
 .shell-drawer-root { position: fixed; z-index: 60; inset: 0; }
@@ -201,6 +204,7 @@ a.shell-link { text-decoration: none; }
   .shell-sidebar { display: none; }
   .shell-menu-btn { display: grid; }
   .shell-topbar { min-height: 56px; }
+  .shell-access { top: 56px; }
   .shell-content .dashboard { padding-top: 40px; }
 }
 @media (max-width: 520px) { .shell-crumbs ol { font-size: 11px; } .shell-topbar { gap: 9px; padding-inline: 13px; } }

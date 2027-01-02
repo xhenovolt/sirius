@@ -2,6 +2,8 @@ const actionLabels = {
   "login.success": "Signed in",
   "login.failed": "Failed sign-in attempt",
   logout: "Signed out",
+  "xhenvolt.access_started": "Xhenvolt entered the school workspace",
+  "xhenvolt.access_ended": "Xhenvolt left the school workspace",
   signup: "Account requested",
   "password_reset.requested": "Password reset requested",
   "password_reset.completed": "Password reset completed",

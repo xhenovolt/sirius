@@ -26,6 +26,7 @@ export default async function AppLayout({ children }) {
     <>
     <style dangerouslySetInnerHTML={{ __html: schoolThemeCss(theme) }} />
     <AppShell
+      operator={session.operator}
       notices={notices}
       nav={filterNav(session)}
       schoolName={schoolName}

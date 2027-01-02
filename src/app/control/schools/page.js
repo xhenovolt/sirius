@@ -49,6 +49,21 @@ export default function SchoolsPage() {
     } finally { setBusy(false); }
   }, [load]);
 
+  const openSchool = useCallback(async (school) => {
+    if (!(await confirmDialog("You will work as its super admin for up to 2 hours, on live records. The visit and every logged change show your name, in the school's audit log too.", {
+      title: `Open ${school.school_name}?`, confirmText: "Open school",
+    }))) return;
+    setBusy(true); setError(null);
+    try {
+      const r = await fetch("/api/control-center/school-access", {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ school_id: school.school_id }),
+      });
+      const j = await r.json();
+      if (!r.ok) { setError(j.error || "Unable to open the school."); setBusy(false); return; }
+      window.location.href = "/";
+    } catch { setError("Unable to open the school. Check your connection and try again."); setBusy(false); }
+  }, []);
+
   const extendTrial = useCallback(async (school) => {
     const days = await promptDialog(`Extend ${school.school_name}'s trial by how many days?`, {
       value: "14",
@@ -165,6 +180,9 @@ export default function SchoolsPage() {
                     <span className={`text-[11px] px-2 py-0.5 rounded capitalize ${SEV[s.capacity] || SEV.ok}`}>{s.capacity}</span>
                   </td>
                   <td className="px-3 py-2 text-right whitespace-nowrap">
+                    {can("schools.impersonate") && s.status !== "suspended" && (
+                      <button disabled={busy} onClick={() => openSchool(s)} className="text-xs font-semibold text-indigo-300 hover:underline mr-3 disabled:opacity-50">Open school</button>
+                    )}
                     {can("schools.edit") && s.subscription_plan && s.subscription_end_date && (
                       <button
                         disabled={busy}

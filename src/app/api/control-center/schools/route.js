@@ -12,6 +12,7 @@ import { query } from "@/lib/control/db";
 import { controlAudit, clientIp } from "@/lib/control/auth";
 import { requireControl, scopeClause, schoolInScope } from "@/lib/control/guard";
 import { listPlans, assignPlanToSchool, renewSchool, extendTrial } from "@/lib/control/subscriptions";
+import { ACCESS_DEVICE } from "@/lib/control/school-access";
 import { createSchoolWithSuperAdmin } from "@/lib/tenancy";
 import { resolveSubscription } from "@/lib/subscriptionAccess";
 import { getFreeTrialCardLimit, getFreeTrialDays } from "@/lib/control/platform-settings";
@@ -69,12 +70,13 @@ export async function GET(request) {
                  FROM users u
                  JOIN sessions us ON us.user_id = u.id AND us.school_id = u.school_id
                 WHERE u.school_id = s.school_id AND u.deleted_at IS NULL AND u.status = 'active'
+                  AND COALESCE(us.user_agent, '') <> ?
                   AND us.is_active = 1 AND us.expires_at > CURRENT_TIMESTAMP
                   AND us.last_seen_at >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 5 MINUTE)) online_users,
               (SELECT COUNT(*) FROM qr_identities qi WHERE qi.school_id = s.school_id AND qi.revoked_at IS NULL) cards
          FROM schools s ${whereSql}
         ORDER BY s.created_at DESC LIMIT ? OFFSET ?`,
-      [...params, ...scoped.params, PAGE_SIZE, offset],
+      [ACCESS_DEVICE, ...params, ...scoped.params, PAGE_SIZE, offset],
     ),
     query(`SELECT COUNT(*) n FROM schools s ${whereSql}`, [...params, ...scoped.params]),
     listPlans(),

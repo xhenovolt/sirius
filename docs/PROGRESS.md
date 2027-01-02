@@ -1345,3 +1345,16 @@ Phase 2: shared renderer + zod schema + Jipra Classic preset + live preview
 - Sign-in, sign-up and recovery share one design, edited in Control Center →
   Login page: layout, colours, words, and holiday greetings on Uganda's dates.
   Password fields have a Show button.
+
+## 2027-01-02 — Xhenvolt access to a school
+
+- Control Center → Schools → Open school lets a super admin work inside a school
+  as its super admin without the school's password. Other operators cannot, even
+  if the old permission was ticked for them.
+- Access lasts two hours at most and ends at once when the operator leaves, signs
+  out of the Control Center, or stops being an active super admin. Suspended
+  schools and the school's own read-only rules still apply.
+- A banner shows on every page. The start, the end, and every logged change carry
+  "Xhenvolt: name" in the school's audit log, never the school account's email.
+- Apply migration `019_control_school_access.sql`. Until then Open school explains
+  what is missing and ordinary sign-in is unaffected.

@@ -46,8 +46,8 @@ test("row changes run as one unit; table changes cannot", () => {
   assert.equal(splitSql("SELECT 1").atomic, false);
 });
 
-test("only a super admin may use the SQL page", () => {
-  for (const permission of ["sql.view", "sql.run"]) {
+test("only a super admin may use the SQL page or open a school", () => {
+  for (const permission of ["sql.view", "sql.run", "schools.impersonate"]) {
     assert.equal(controlCan("XHENVOLT_SUPER_ADMIN", permission), true);
     for (const role of ["XHENVOLT_OPERATOR", "XHENVOLT_VIEWER", null]) assert.equal(controlCan(role, permission), false);
     assert.deepEqual(sanitizePermissions([permission]), []);

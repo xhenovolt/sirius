@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import ShellIcon from "./ShellIcon";
+import AccessBanner from "./AccessBanner";
 import AccountMenu from "./AccountMenu";
 import { activeHref, breadcrumbs } from "./nav";
 
@@ -56,7 +57,7 @@ function NavEntries({ nav, pathname, collapsed, openGroups, onToggleGroup, onNav
   );
 }
 
-export default function AppShell({ nav, schoolName, user, notices = [], children }) {
+export default function AppShell({ nav, schoolName, user, operator, notices = [], children }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -175,6 +176,7 @@ export default function AppShell({ nav, schoolName, user, notices = [], children
           </nav>
           <AccountMenu user={user} />
         </header>
+        {operator && <AccessBanner operator={operator} schoolName={schoolName} />}
         {notices.map((notice) => (
           <div key={notice.title} className={`shell-notice${notice.readOnly ? " read-only" : ""}`} role="status">
             <strong>{notice.title}</strong>
