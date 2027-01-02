@@ -186,7 +186,7 @@ export default function SettingsPage() {
             </label>
           ))}
         </div>
-        <p className="text-xs text-slate-500">The current default is six characters with no extra character-type requirements.</p>
+        <p className="text-xs text-slate-500">The default is at least eight characters with a number. Existing passwords keep working.</p>
       </section>
 
       {editable && (

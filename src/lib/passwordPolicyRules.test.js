@@ -7,9 +7,10 @@ import {
   schoolPasswordPolicyError,
 } from "./passwordPolicyRules.js";
 
-test("school passwords default to a six-character minimum with no composition rules", () => {
-  assert.equal(schoolPasswordPolicyError("123456"), null);
-  assert.equal(schoolPasswordPolicyError("12345"), "Password must include at least 6 characters.");
+test("school passwords default to eight characters with a number", () => {
+  assert.equal(schoolPasswordPolicyError("school27"), null);
+  assert.equal(schoolPasswordPolicyError("123456"), "Password must include at least 8 characters.");
+  assert.equal(schoolPasswordPolicyError("schoolgate"), "Password must include a number.");
 });
 
 test("school password policies can require selected character types", () => {

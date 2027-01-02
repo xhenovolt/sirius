@@ -1,8 +1,8 @@
 export const DEFAULT_SCHOOL_PASSWORD_POLICY = Object.freeze({
-  minLength: 6,
+  minLength: 8,
   requireUppercase: false,
   requireLowercase: false,
-  requireNumber: false,
+  requireNumber: true,
   requireSymbol: false,
 });
 

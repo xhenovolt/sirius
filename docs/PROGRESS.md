@@ -1428,3 +1428,10 @@ Import commits from several schools at once could also deadlock; they now retry.
 Local MariaDB: 40 card requests, and 25 imports, at once both froze before. Both
 finish now, and repeated imports left no missing or repeated records. Not run
 on TiDB.
+
+## 2027-01-02 — Stronger default school password rule
+
+New school passwords need 8 characters and a number by default (was 6, nothing
+else). A rule saved in Control Center → Settings still overrides the default.
+Applies to sign-up, resets and accounts made by an administrator; existing
+passwords keep working.
