@@ -1400,3 +1400,15 @@ desktop, phone or print; printed size measured from the PDF. Not tried on paper.
 Seen, not changed: two schools opening the cards page for the first time at the
 same moment hit `ER_LOCK_DEADLOCK` in `qr_identity_issuance` on local MariaDB;
 one saw "Unable to prepare student cards". Not checked on TiDB.
+
+## 2027-01-02 — Schools opening cards at the same moment
+
+Fixes the `ER_LOCK_DEADLOCK` noted above. Issuing a first QR code ran
+`FOR UPDATE` on a row that did not exist, which under REPEATABLE READ locks the
+gap that other schools insert into. That transaction now uses READ COMMITTED,
+which takes no gap locks, and is retried up to three times after a conflict
+(MySQL 1213; TiDB 8022, 9007). All other transactions behave as before.
+
+Reproduced on local MariaDB with four schools at once, one of them in two tabs:
+4 of 40 requests failed before; 0 of 400 after, with no missing or duplicate
+codes. Not run on TiDB.

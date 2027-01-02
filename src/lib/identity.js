@@ -121,7 +121,7 @@ export async function issueIdentitiesForStudents(schoolId, studentIds, { existin
       created += 1;
     }
     return identities;
-  });
+  }, { readCommitted: true, retries: 3 });
 }
 
 // Distinguishes invalid / unknown / revoked internally so the caller can write

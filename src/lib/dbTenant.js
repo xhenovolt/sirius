@@ -55,22 +55,35 @@ export function scopeTenantConnection(connection, schoolId) {
   };
 }
 
+// Deadlock, and TiDB's two write conflicts. The database has undone everything by then.
+const conflictErrors = new Set([1213, 8022, 9007]);
+
 /**
  * Run a unit of work inside a transaction where every statement is scoped.
  * The callback receives only the tenant-bound query interface.
+ *
+ * `readCommitted` stops FOR UPDATE on rows that do not exist yet from locking the
+ * gap they would go in, which other schools may be inserting into. `retries` runs
+ * the work again after a conflict, so the callback must have no outside effects.
  */
-export async function withTenantTransaction(schoolId, work) {
+export async function withTenantTransaction(schoolId, work, { readCommitted = false, retries = 0 } = {}) {
   assertTenantId(schoolId);
   const connection = await getDb().getConnection();
   try {
-    await connection.beginTransaction();
-    const scoped = scopeTenantConnection(connection, schoolId);
-    const result = await work(scoped);
-    await connection.commit();
-    return result;
-  } catch (error) {
-    await connection.rollback();
-    throw error;
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        // Applies to the next transaction only, so the pooled connection is unchanged after.
+        if (readCommitted) await connection.query("SET TRANSACTION ISOLATION LEVEL READ COMMITTED");
+        await connection.beginTransaction();
+        const result = await work(scopeTenantConnection(connection, schoolId));
+        await connection.commit();
+        return result;
+      } catch (error) {
+        await connection.rollback();
+        if (attempt >= retries || !conflictErrors.has(error?.errno)) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 50 * 2 ** attempt * (1 + Math.random())));
+      }
+    }
   } finally {
     connection.release();
   }
