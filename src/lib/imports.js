@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { assertTenantId, queryTenant, queryTenantOne, withTenantTransaction } from "./dbTenant.js";
-import { checkCapacity } from "./entitlements.js";
+import { checkCapacity, resolveLimit } from "./entitlements.js";
 import { normalizeMoney } from "./money.js";
 
 const requiredFields = ["student_account_no", "first_name", "last_name"];
@@ -599,6 +599,7 @@ async function saveImportUndo(scoped, { schoolId, batchId, studentId, existedBef
  */
 export async function commitImportBatch(batchId, schoolId, session = null) {
   assertTenantId(schoolId);
+  const learnerLimit = await resolveLimit(schoolId, "learners");
   return withTenantTransaction(schoolId, async (scoped) => {
     const [batchRows] = await scoped.query(
       "SELECT id, status FROM import_batches WHERE id = ? AND school_id = ? FOR UPDATE",
@@ -648,7 +649,7 @@ export async function commitImportBatch(batchId, schoolId, session = null) {
         requiredFields.every((field) => row.decisions.acceptedFields?.includes(field))
       )) newAccountNumbers.add(key);
     }
-    const over = await checkCapacity(schoolId, "learners", newAccountNumbers.size);
+    const over = await checkCapacity(schoolId, "learners", newAccountNumbers.size, { executor: scoped, limit: learnerLimit });
     if (over) throw new ImportError(over.body.error, over.status);
 
     let imported = 0;
@@ -757,7 +758,7 @@ export async function commitImportBatch(batchId, schoolId, session = null) {
       [imported, summary.invalid, batchId, schoolId],
     );
     return { batchId, imported, skipped };
-  });
+  }, { retries: 4 }); // Schools importing at once can deadlock; nothing above outlives a rollback.
 }
 
 export async function rollbackImportBatch(batchId, schoolId, session, request) {

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { assertTenantId, queryTenant, withTenantTransaction } from "./dbTenant.js";
-import { checkCapacity, getLimitState } from "./entitlements.js";
+import { checkCapacity, getLimitState, resolveLimit } from "./entitlements.js";
 
 // 256 bits of entropy, comfortably above the 128-bit minimum. base64url encodes
 // 32 bytes as 43 URL-safe characters.
@@ -80,6 +80,7 @@ export async function issueIdentitiesForStudents(schoolId, studentIds, { existin
   const ids = [...new Set(studentIds.map(Number).filter((id) => Number.isSafeInteger(id) && id > 0))];
   if (ids.length === 0) return {};
   const placeholders = ids.map(() => "?").join(", ");
+  const cardLimit = existingOnly ? null : await resolveLimit(schoolId, "cards");
 
   return withTenantTransaction(schoolId, async (scoped) => {
     const [schools] = await scoped.query(
@@ -101,7 +102,7 @@ export async function issueIdentitiesForStudents(schoolId, studentIds, { existin
     const missingIds = ids.filter((id) => !identities[String(id)]);
     if (missingIds.length === 0 || existingOnly) return identities;
 
-    const capacity = await getLimitState(schoolId, "cards");
+    const capacity = await getLimitState(schoolId, "cards", { executor: scoped, limit: cardLimit });
     const canCreate = capacity.limit === null || capacity.used === null
       ? missingIds.length
       : Math.min(missingIds.length, Math.max(0, capacity.limit - capacity.used));

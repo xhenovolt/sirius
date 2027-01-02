@@ -119,10 +119,10 @@ export const METERED_KEYS = Object.keys(COUNT_METERS);
  * A failed query returns null (never 0) so a broken counter cannot silently
  * disable a limit while claiming full headroom.
  */
-export async function getUsage(schoolId, key) {
+export async function getUsage(schoolId, key, executor = null) {
   const sql = COUNT_METERS[key];
   if (!sql) return null;
-  const r = await queryTenant(schoolId, sql, [schoolId]).catch(() => null);
+  const r = await (executor ? executor.query(sql, [schoolId]) : queryTenant(schoolId, sql, [schoolId])).catch(() => null);
   if (r === null) return null;
   return Number(r[0]?.[0]?.n ?? 0);
 }
@@ -132,7 +132,7 @@ export async function getUsage(schoolId, key) {
  * For every key this is the plan's value (null = unlimited). For `cards`, a
  * school with NO plan falls back to the platform free-trial card limit.
  */
-async function resolveLimit(schoolId, key) {
+export async function resolveLimit(schoolId, key) {
   const limits = await getPlanLimits(schoolId);
   if (key === 'cards') {
     if (limits) return limits.cards ?? null;
@@ -141,9 +141,18 @@ async function resolveLimit(schoolId, key) {
   return limits == null ? null : (limits[key] ?? null);
 }
 
-/** Current state of one limit, for display or for a decision. */
-export async function getLimitState(schoolId, key) {
-  const [limit, used] = await Promise.all([resolveLimit(schoolId, key), getUsage(schoolId, key)]);
+/**
+ * Current state of one limit, for display or for a decision.
+ *
+ * Inside a transaction, pass `within: { executor, limit }`: the transaction's own
+ * connection, and the limit from `resolveLimit` called BEFORE it began. Asking the
+ * pool for another connection while holding one freezes the server once every
+ * connection is held by a request doing the same.
+ */
+export async function getLimitState(schoolId, key, within = null) {
+  const [limit, used] = within
+    ? [within.limit, await getUsage(schoolId, key, within.executor)]
+    : await Promise.all([resolveLimit(schoolId, key), getUsage(schoolId, key)]);
   const metered = used !== null;
 
   if (limit == null || !Number.isFinite(Number(limit)) || Number(limit) <= 0) {
@@ -183,12 +192,12 @@ export async function getUsageSummary(schoolId) {
  * Returns null to proceed, or a `{ status, body }` descriptor (so this module
  * needs no `next` import and stays unit-testable). `requested` is the count of
  * records that will GENUINELY BE CREATED — an import of 40 existing + 30 new
- * consumes 30, not 70.
+ * consumes 30, not 70. Inside a transaction pass `within`, as for getLimitState.
  */
-export async function checkCapacity(schoolId, key, requested = 1) {
+export async function checkCapacity(schoolId, key, requested = 1, within = null) {
   if (requested <= 0) return null;
 
-  const state = await getLimitState(schoolId, key);
+  const state = await getLimitState(schoolId, key, within);
   if (state.limit === null) return null;   // unlimited or no plan (except cards)
   if (state.used === null) return null;    // ceiling exists but unmeasurable — fail open
   if (state.used + requested <= state.limit) return null;

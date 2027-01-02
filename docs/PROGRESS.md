@@ -1412,3 +1412,19 @@ which takes no gap locks, and is retried up to three times after a conflict
 Reproduced on local MariaDB with four schools at once, one of them in two tabs:
 4 of 40 requests failed before; 0 of 400 after, with no missing or duplicate
 codes. Not run on TiDB.
+
+## 2027-01-02 — Server freeze under simultaneous requests
+
+Issuing cards and committing an import checked the plan's limit through the
+pool while already holding a connection. With ten such requests at once all ten
+pool connections were held, each waiting for another, for ever. The limit is now
+read before the transaction and the count runs on its own connection
+(`resolveLimit`, and `within` on `getLimitState`/`checkCapacity`). Rule: inside
+`withTenantTransaction`, query only through `scoped`;
+`src/lib/connectionUse.test.js` enforces it for issuing cards.
+
+Import commits from several schools at once could also deadlock; they now retry.
+
+Local MariaDB: 40 card requests, and 25 imports, at once both froze before. Both
+finish now, and repeated imports left no missing or repeated records. Not run
+on TiDB.
